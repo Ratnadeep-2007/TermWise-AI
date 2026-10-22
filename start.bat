@@ -75,7 +75,17 @@ if exist ".env" (
   echo [info] No .env found - running with local rule-based extraction ^(no AI key needed^).
 )
 
-REM ---- 6. Open browser shortly after server starts ----
+REM ---- 6. Fail clearly if port 8000 is already in use ----
+powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) { exit 1 }"
+if errorlevel 1 (
+  echo [ERROR] Port 8000 is already in use - TermWise may already be running.
+  echo         Open http://127.0.0.1:8000 in your browser, or close the other
+  echo         server window ^(Ctrl+C^) first, then run start.bat again.
+  pause
+  exit /b 1
+)
+
+REM ---- 7. Open browser shortly after server starts ----
 start "" /b cmd /c "timeout /t 3 /nobreak >nul && start http://127.0.0.1:8000"
 
 echo.
