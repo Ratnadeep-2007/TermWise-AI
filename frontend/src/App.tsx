@@ -233,7 +233,10 @@ export default function App() {
         ...result.payments,
         ...deal.events.filter((e) => !paymentKinds.includes(e.kind)),
       ],
-      notes: result.warnings.join("\n"),
+      notes:
+        result.warnings.length && deal.notes
+          ? `${deal.notes}\n${result.warnings.join("\n")}`
+          : result.warnings.join("\n") || deal.notes,
     });
     setNotice(
       "Extracted terms are ready for review. Resolve missing values and confirm before calculating.",
@@ -1582,7 +1585,7 @@ export default function App() {
                         onClick={() =>
                           download(
                             "TermWise-Decision-Report.md",
-                            report.markdown.replace(report.draft, draft),
+                            report.markdown.replace(report.draft, () => draft),
                           )
                         }
                       >
@@ -1596,7 +1599,7 @@ export default function App() {
                       role="region"
                       aria-label="Decision report content"
                     >
-                      {report.markdown.replace(report.draft, draft)}
+                      {report.markdown.replace(report.draft, () => draft)}
                     </pre>
                   </section>
                 </>

@@ -123,3 +123,36 @@ test("upload a document and recover from invalid totals", async ({ page }) => {
   await page.getByRole("button", { name: "Calculate cash flow" }).click();
   await expect(page.getByText("Not satisfied", { exact: true })).toBeVisible();
 });
+
+test("draft edits with $ patterns download literally; extraction keeps notes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the supplier example" }).click();
+  const notes = page.getByLabel(/Assumptions, resolved questions/);
+  await expect(notes).not.toHaveValue("");
+  const originalNotes = await notes.inputValue();
+  await page.getByRole("button", { name: "Extract & review terms" }).click();
+  await expect(page.getByText("Keep the source in sight.")).toBeVisible();
+  // Extraction must not silently discard existing notes/assumptions.
+  await expect(notes).toHaveValue(new RegExp(originalNotes.slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Calculate cash flow" }).click();
+  await expect(page.getByText("Not satisfied", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Decision report", exact: true }).click();
+  await page.getByRole("button", { name: "Generate report", exact: true }).click();
+  const draft = page.getByLabel(
+    "Editable message · nothing is sent automatically",
+  );
+  await draft.fill("QA marker: please pay $& and $$ soon.");
+  await expect(page.locator(".report-text")).toContainText(
+    "QA marker: please pay $& and $$ soon.",
+  );
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  const path = await (await download).path();
+  const { readFileSync } = await import("node:fs");
+  expect(readFileSync(path!, "utf8")).toContain(
+    "QA marker: please pay $& and $$ soon.",
+  );
+});

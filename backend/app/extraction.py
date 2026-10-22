@@ -171,7 +171,9 @@ def rule_extract(pages: list[dict], name: str) -> dict:
                 except ValueError:
                     pass
             # Remove dates first so they cannot be mistaken for payment amounts.
-            numeric_body = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", body)
+            # DOCX table rows join cells with " | "; drop that separator so an
+            # amount in the following cell can still be parsed.
+            numeric_body = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", body).lstrip(" |")
             amount_match = re.match(
                 r"(?:INR|USD|EUR|GBP|₹|\$|€|£)?\s*([\d,]+(?:\.\d+)?)\s*(%)?",
                 numeric_body,
@@ -342,10 +344,11 @@ async def extract(pages: list[dict], name: str) -> dict:
         if verified_payments:
             result["payments"] = verified_payments
         result["warnings"].extend(proposed.warnings)
-        result["mode"] = "model_assisted"
-        result["notice"] = (
-            "AI-assisted extraction. Source existence is checked; the meaning, amounts, and dates remain unverified until you confirm them. Local parsing is retained when no cited AI schedule is returned."
-        )
+        if semantic or verified_payments:
+            result["mode"] = "model_assisted"
+            result["notice"] = (
+                "AI-assisted extraction. Source existence is checked; the meaning, amounts, and dates remain unverified until you confirm them. Local parsing is retained when no cited AI schedule is returned."
+            )
     except Exception:  # noqa: BLE001 -- A provider failure must preserve manual intake without exposing details.
         result["warnings"].append(
             "The AI provider was unavailable or returned invalid data. Local extraction and manual entry remain available."

@@ -89,6 +89,9 @@ def test_irrelevant_instructions_are_not_executed():
         ("x.docx", b"not a zip"),
         ("big.txt", b"x" * (MAX_BYTES + 1)),
     ],
+    # Explicit ids: embedding the 10 MB payload in the auto-generated id
+    # overflows the Windows limit for the PYTEST_CURRENT_TEST env var.
+    ids=["unsupported-ext", "bad-pdf", "empty-txt", "bad-docx", "oversized-txt"],
 )
 def test_upload_failures(filename, data):
     response = client.post("/api/extract/upload", files={"file": (filename, data)})
@@ -218,3 +221,51 @@ def test_semantic_schedule_can_populate_non_labeled_terms(monkeypatch):
     assert result["contract_value"] == "200000"
     assert result["payments"][0]["date"] == "2027-01-15"
     assert result["payments"][0]["source"]["status"] == "extracted_unconfirmed"
+
+
+def test_docx_table_amount_is_extracted():
+    from docx import Document
+
+    doc = Document()
+    doc.add_paragraph(TEXT.splitlines()[0])
+    table = doc.add_table(rows=1, cols=2)
+    table.rows[0].cells[0].text = "Final:"
+    table.rows[0].cells[1].text = "INR 200000 on 2027-01-15"
+    stream = io.BytesIO()
+    doc.save(stream)
+    response = client.post("/api/extract/upload", files={"file": ("table.docx", stream.getvalue())})
+    assert response.status_code == 200
+    assert response.json()["payments"][0]["amount"] == "200000"
+    assert response.json()["payments"][0]["date"] == "2027-01-15"
+
+
+def test_ai_mode_stays_local_when_every_citation_is_rejected(monkeypatch):
+    monkeypatch.setenv("TERMWISE_AI_URL", "https://provider.example/chat")
+    monkeypatch.setenv("TERMWISE_AI_MODEL", "test")
+    proposed = {
+        "fields": [],
+        "warnings": [],
+        "payments": [
+            {
+                "label": "Final",
+                "kind": "final",
+                "amount": "1.00",
+                "date": "2027-01-15",
+                "page": None,
+                "quote": "Invented clause that is not in the document",
+            }
+        ],
+    }
+    import httpx
+
+    response = httpx.Response(
+        200,
+        json={"choices": [{"message": {"content": json.dumps(proposed)}}]},
+        request=httpx.Request("POST", "https://provider.example/chat"),
+    )
+    with patch("httpx.AsyncClient.post", new=AsyncMock(return_value=response)):
+        result = client.post("/api/extract/text", json={"text": TEXT}).json()
+    # Nothing AI-proposed survived verification, so the result is local rules.
+    assert result["mode"] == "local_rules"
+    assert result["payments"][0]["amount"] == "200000"
+    assert any("rejected" in w for w in result["warnings"])
