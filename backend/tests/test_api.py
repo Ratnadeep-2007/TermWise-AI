@@ -180,6 +180,7 @@ def test_ai_fields_require_exact_evidence(monkeypatch):
 
 
 def test_health_and_headers():
+    assert client.get("/health").status_code == 200
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"

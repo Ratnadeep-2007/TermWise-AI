@@ -62,6 +62,7 @@ async def invalid_value(request, exc):
     return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
+@app.get("/health")
 @app.get("/api/health")
 def health():
     return {
