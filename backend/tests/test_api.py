@@ -240,6 +240,39 @@ def test_docx_table_amount_is_extracted():
     assert response.json()["payments"][0]["date"] == "2027-01-15"
 
 
+def test_text_extracts_every_deal_value():
+    text = (
+        "Contract value: INR 200000\n"
+        "Opening cash: INR 80000 on 2026-11-01\n"
+        "Minimum reserve: INR 20000\n"
+        "Final: INR 200000 on 2027-01-15\n"
+        "Expense: Materials purchase INR 70000 on 2026-11-05\n"
+        "Production & delivery expense: INR 50000 on 2026-11-20\n"
+        "Other outflow: Operating commitment INR 50000 on 2027-01-20"
+    )
+    data = client.post("/api/extract/text", json={"text": text}).json()
+    assert data["contract_value"] == "200000"
+    assert data["opening_cash"] == "80000"
+    assert data["reserve"] == "20000"
+    assert data["opening_date"] == "2026-11-01"
+    assert data["payments"][0]["amount"] == "200000"
+    assert [(c["kind"], c["amount"], c["date"]) for c in data["costs"]] == [
+        ("expense", "70000", "2026-11-05"),
+        ("expense", "50000", "2026-11-20"),
+        ("other_outflow", "50000", "2027-01-20"),
+    ]
+    assert data["costs"][0]["label"] == "Materials purchase"
+
+
+def test_conflicting_opening_cash_is_not_guessed():
+    data = client.post(
+        "/api/extract/text",
+        json={"text": "Opening cash: INR 80000\nOpening cash: INR 90000\n" + TEXT},
+    ).json()
+    assert data["opening_cash"] is None
+    assert any("Conflicting opening cash" in w for w in data["warnings"])
+
+
 def test_ai_mode_stays_local_when_every_citation_is_rejected(monkeypatch):
     monkeypatch.setenv("TERMWISE_AI_URL", "https://provider.example/chat")
     monkeypatch.setenv("TERMWISE_AI_MODEL", "test")

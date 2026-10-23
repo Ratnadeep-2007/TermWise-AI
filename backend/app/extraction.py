@@ -107,9 +107,20 @@ def source_for(name: str, page: int | None, quote: str) -> dict:
     }
 
 
+def _labeled_amount(pattern: str, line: str) -> Decimal | None:
+    match = re.search(pattern, line, re.IGNORECASE)
+    if not match:
+        return None
+    value = Decimal(match.group(1).replace(",", ""))
+    if value > 1000000000000 or value != value.quantize(Decimal("0.01")):
+        return None
+    return value
+
+
 def rule_extract(pages: list[dict], name: str) -> dict:
-    fields, payments, warnings = [], [], []
+    fields, payments, costs, warnings = [], [], [], []
     amounts, currencies = [], set()
+    opening_amounts, reserve_amounts, opening_dates = [], [], []
     for page in pages:
         for line in page["text"].splitlines():
             line = line.strip()
@@ -140,6 +151,49 @@ def rule_extract(pages: list[dict], name: str) -> dict:
                         "source": source_for(name, page["page"], line[:2000]),
                     }
                 )
+    money_prefix = r"(?:INR|USD|EUR|GBP|₹|\$|€|£)?\s*"
+    for page in pages:
+        for line in page["text"].splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            opening = _labeled_amount(
+                r"(?:opening cash|opening balance|cash available)\s*[:=]\s*"
+                + money_prefix
+                + r"([\d,]+(?:\.\d+)?)",
+                line,
+            )
+            if opening is not None:
+                opening_amounts.append(opening)
+                fields.append(
+                    {
+                        "name": "Opening cash",
+                        "value": str(opening),
+                        "source": source_for(name, page["page"], line[:2000]),
+                    }
+                )
+                for found in re.findall(r"\b\d{4}-\d{2}-\d{2}\b", line):
+                    opening_dates.append(found)
+            reserve = _labeled_amount(
+                r"(?:minimum(?: cash)? reserve|cash reserve|reserve target|reserve)\s*[:=]\s*"
+                + money_prefix
+                + r"([\d,]+(?:\.\d+)?)",
+                line,
+            )
+            if reserve is not None:
+                reserve_amounts.append(reserve)
+                fields.append(
+                    {
+                        "name": "Minimum reserve",
+                        "value": str(reserve),
+                        "source": source_for(name, page["page"], line[:2000]),
+                    }
+                )
+            explicit_date = re.search(
+                r"opening date\s*[:=]\s*(\d{4}-\d{2}-\d{2})", line, re.IGNORECASE
+            )
+            if explicit_date:
+                opening_dates.append(explicit_date.group(1))
     currency = next(iter(currencies)) if len(currencies) == 1 else None
     contract_value = str(amounts[0]) if len(set(amounts)) == 1 else None
     if len(set(amounts)) > 1:
@@ -212,6 +266,89 @@ def rule_extract(pages: list[dict], name: str) -> dict:
                     "source": source,
                 }
             )
+    cost_kinds = {
+        "expense": "expense",
+        "cost": "expense",
+        "other outflow": "other_outflow",
+        "other inflow": "other_inflow",
+        "other receipt": "other_inflow",
+    }
+    for page in pages:
+        for line in page["text"].splitlines():
+            line = line.strip()
+            match = re.match(
+                r"\s*(expense|cost|other outflow|other inflow|other receipt)\s*(?:\(([^)]+)\))?\s*[:=]\s*(.*)",
+                line,
+                re.IGNORECASE,
+            )
+            label_prefix = None
+            if not match:
+                match = re.match(r"\s*(.+?)\s+(?:expense|cost)\s*[:=]\s*(.*)", line, re.IGNORECASE)
+                if match:
+                    label_prefix, body = match.group(1), match.group(2)
+                    kind_word = "expense"
+                else:
+                    continue
+            else:
+                kind_word = match.group(1).lower()
+                label_prefix, body = match.group(2), match.group(3)
+            kind = cost_kinds[kind_word]
+            date_matches = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", body)
+            due = None
+            if len(set(date_matches)) == 1:
+                try:
+                    due = str(CalendarDate.fromisoformat(date_matches[0]))
+                except ValueError:
+                    pass
+            numeric_body = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", body)
+            amount_match = re.search(
+                r"(?:INR|USD|EUR|GBP|₹|\$|€|£)\s*([\d,]+(?:\.\d+)?)(\s*%)?",
+                numeric_body,
+                re.IGNORECASE,
+            ) or re.search(r"\b([\d,]+(?:\.\d+)?)(\s*%)?", numeric_body)
+            amount = None
+            if amount_match and not amount_match.group(2):
+                value = Decimal(amount_match.group(1).replace(",", ""))
+                if value <= 1000000000000 and value == value.quantize(Decimal("0.01")):
+                    amount = str(value)
+            if amount is None or due is None:
+                warnings.append(
+                    f"{kind.replace('_', ' ').title()}: confirm the amount and calendar date. Relative or conflicting triggers are not resolved automatically."
+                )
+            label = (
+                label_prefix or numeric_body[: amount_match.start()].strip(" -:|")
+                if amount_match
+                else label_prefix
+            ) or kind.replace("_", " ").title()
+            source = source_for(name, page["page"], line[:2000])
+            fields.append({"name": label, "value": body[:500], "source": source})
+            costs.append(
+                {
+                    "id": f"extracted-cost-{len(costs)}",
+                    "label": label[:200],
+                    "kind": kind,
+                    "amount": amount or "",
+                    "date": due or "",
+                    "source": source,
+                }
+            )
+    opening_cash = str(opening_amounts[0]) if len(set(opening_amounts)) == 1 else None
+    if len(set(opening_amounts)) > 1:
+        warnings.append(
+            "Conflicting opening cash amounts found. Confirm the correct amount manually."
+        )
+    reserve_value = str(reserve_amounts[0]) if len(set(reserve_amounts)) == 1 else None
+    if len(set(reserve_amounts)) > 1:
+        warnings.append("Conflicting reserve amounts found. Confirm the correct amount manually.")
+    valid_opening_dates = set()
+    for found in opening_dates:
+        try:
+            valid_opening_dates.add(str(CalendarDate.fromisoformat(found)))
+        except ValueError:
+            pass
+    opening_date = valid_opening_dates.pop() if len(valid_opening_dates) == 1 else None
+    if len(valid_opening_dates) > 1:
+        warnings.append("Conflicting opening dates found. Confirm the correct date manually.")
     # All unknown clauses remain visible; this parser is deliberately limited.
     if not payments:
         warnings.append(
@@ -233,7 +370,11 @@ def rule_extract(pages: list[dict], name: str) -> dict:
         "mode": "local_rules",
         "fields": fields,
         "payments": payments,
+        "costs": costs,
         "contract_value": contract_value,
+        "opening_cash": opening_cash,
+        "reserve": reserve_value,
+        "opening_date": opening_date,
         "currency": currency,
         "warnings": warnings,
         "pages": pages,
@@ -320,6 +461,26 @@ async def extract(pages: list[dict], name: str) -> dict:
                 and field["value"] in {"INR", "USD", "EUR", "GBP"}
             ):
                 result["currency"] = field["value"]
+            if normalized in {"opening_cash", "reserve"} and not result[normalized]:
+                try:
+                    value = Decimal(field["value"].replace(",", ""))
+                    if (
+                        value.is_finite()
+                        and 0 <= value <= 1000000000000
+                        and value.as_tuple().exponent >= -2
+                    ):
+                        result[normalized] = str(value)
+                except InvalidOperation:
+                    result["warnings"].append(
+                        "Confirm the amount manually; the AI value was invalid."
+                    )
+            if normalized == "opening_date" and not result["opening_date"]:
+                try:
+                    result["opening_date"] = str(CalendarDate.fromisoformat(field["value"].strip()))
+                except ValueError:
+                    result["warnings"].append(
+                        "Confirm the opening date manually; the AI value was invalid."
+                    )
         verified_payments = []
         for payment in proposed.payments:
             if not any(p["page"] == payment.page and payment.quote in p["text"] for p in pages):

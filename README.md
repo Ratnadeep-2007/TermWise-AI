@@ -57,7 +57,7 @@ The extra operating commitment is separate from the INR 120,000 delivery costs i
 
 - PDF, DOCX, TXT/Markdown, pasted text, and manual entry.
 - Original source snippets and PDF page references; no invented DOCX page numbers.
-- Conservative local extraction for explicit labeled amounts, percentages, and ISO dates.
+- Conservative local extraction for explicit labeled amounts, percentages, and ISO dates, including opening cash, reserve, and labeled expense/other cash-event lines.
 - Optional OpenAI-compatible semantic extraction adapter; schemas and source-existence checks; manual confirmation remains mandatory.
 - Exact Decimal ledger, reserve funding gap, cash shortfall, explicit intraday ordering, and event table.
 - Five scenario controls: final/retention delay, delivery-cost increase, advance reduction, milestone delay, earlier delivery expenses.
@@ -71,9 +71,15 @@ The default is **local rule-based extraction, not live semantic AI**. It recogni
 
 ```text
 Contract value: INR 200000
+Opening cash: INR 80000 on 2026-11-01
+Minimum reserve: INR 20000
 Advance: 30% on 2026-11-01
 Final: 70% on 2027-01-15
+Expense: Materials INR 70000 on 2026-11-05
+Other outflow: Operating commitment INR 50000 on 2027-01-20
 ```
+
+Every value can be supplied three ways: in an uploaded file, as pasted text in these labeled formats, or typed directly into the input fields. Extraction only pre-fills fields; you review and confirm before any calculation.
 
 It does not resolve arbitrary natural-language clauses or unknown acceptance dates. Enter or correct values manually. The original text remains available for review.
 

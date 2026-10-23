@@ -225,13 +225,20 @@ export default function App() {
   }
   function useExtraction(result: Extraction) {
     setExtraction(result);
+    if (result.opening_date)
+      setOptions((prev) => ({ ...prev, advance_date: result.opening_date! }));
     edit({
       contract_value: result.contract_value || deal.contract_value,
       currency: result.currency || deal.currency,
+      opening_cash: result.opening_cash || deal.opening_cash,
+      reserve: result.reserve || deal.reserve,
+      opening_date: result.opening_date || deal.opening_date,
       term_evidence: result.fields.map((f) => f.source),
       events: [
         ...result.payments,
-        ...deal.events.filter((e) => !paymentKinds.includes(e.kind)),
+        ...(result.costs?.length
+          ? result.costs
+          : deal.events.filter((e) => !paymentKinds.includes(e.kind))),
       ],
       notes:
         result.warnings.length && deal.notes
@@ -772,7 +779,7 @@ export default function App() {
                       value={text}
                       onChange={(e) => setText(e.target.value)}
                       placeholder={
-                        "Contract value: INR 200000\nFinal: INR 200000 on 2027-01-15"
+                        "Contract value: INR 200000\nOpening cash: INR 80000 on 2026-11-01\nMinimum reserve: INR 20000\nFinal: INR 200000 on 2027-01-15\nExpense: Materials INR 70000 on 2026-11-05"
                       }
                       maxLength={60000}
                     />

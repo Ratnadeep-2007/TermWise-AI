@@ -119,7 +119,11 @@ export interface Extraction {
   mode: string;
   fields: { name: string; value: string; source: Source }[];
   payments: CashEvent[];
+  costs: CashEvent[];
   contract_value: string | null;
+  opening_cash: string | null;
+  reserve: string | null;
+  opening_date: string | null;
   currency: string | null;
   warnings: string[];
   notice: string;

@@ -124,6 +124,41 @@ test("upload a document and recover from invalid totals", async ({ page }) => {
   await expect(page.getByText("Not satisfied", { exact: true })).toBeVisible();
 });
 
+test("pasted text fills every value: cash, reserve, payments and costs", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Analyze a new deal" }).click();
+  await page.getByLabel("Payment clauses").fill(
+    [
+      "Contract value: INR 200000",
+      "Opening cash: INR 80000 on 2026-11-01",
+      "Minimum reserve: INR 20000",
+      "Final: INR 200000 on 2027-01-15",
+      "Expense: Materials purchase INR 70000 on 2026-11-05",
+      "Expense: Production INR 50000 on 2026-11-20",
+    ].join("\n"),
+  );
+  await page.getByRole("button", { name: "Extract & review terms" }).click();
+  await expect(page.getByText("Keep the source in sight.")).toBeVisible();
+  await expect(
+    page.getByLabel("Contract value (INR)", { exact: true }),
+  ).toHaveValue("200000");
+  await expect(
+    page.getByLabel("Opening cash (INR)", { exact: true }),
+  ).toHaveValue("80000");
+  await expect(page.getByLabel(/Minimum cash reserve \(INR\)/)).toHaveValue(
+    "20000",
+  );
+  await expect(page.getByLabel("Payment 1 amount")).toHaveValue("200000");
+  await expect(page.getByLabel("Cost 1 amount")).toHaveValue("70000");
+  await expect(page.getByLabel("Cost 2 amount")).toHaveValue("50000");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Calculate cash flow" }).click();
+  await expect(page.getByText("Not satisfied", { exact: true })).toBeVisible();
+  await expect(page.getByText("-₹40,000.00", { exact: true }).first()).toBeVisible();
+});
+
 test("draft edits with $ patterns download literally; extraction keeps notes", async ({
   page,
 }) => {
