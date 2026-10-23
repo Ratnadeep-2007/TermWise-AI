@@ -141,6 +141,13 @@ test("pasted text fills every value: cash, reserve, payments and costs", async (
   );
   await page.getByRole("button", { name: "Extract & review terms" }).click();
   await expect(page.getByText("Keep the source in sight.")).toBeVisible();
+  // Step 2: the review panel is scrolled into view for verify-and-edit.
+  await page.waitForFunction(() => {
+    const el = document.getElementById("extraction-review");
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.top >= -50 && r.top < window.innerHeight;
+  });
   await expect(
     page.getByLabel("Contract value (INR)", { exact: true }),
   ).toHaveValue("200000");

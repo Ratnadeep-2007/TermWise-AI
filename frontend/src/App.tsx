@@ -138,6 +138,14 @@ export default function App() {
     const timer = setTimeout(() => setNotice(""), 4000);
     return () => clearTimeout(timer);
   }, [notice]);
+  // Step 2 of intake: after an upload/extraction, bring the review
+  // panel into view so the user verifies (and edits) the fields.
+  useEffect(() => {
+    if (!extraction) return;
+    document
+      .getElementById("extraction-review")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [extraction]);
   const currency = deal.currency;
   const fmt = (v: string | number) => money(v, currency);
   function clearResults() {
@@ -883,7 +891,7 @@ export default function App() {
                 </section>
               </div>
               {extraction ? (
-                <section className="panel evidence">
+                <section className="panel evidence" id="extraction-review">
                   <div className="panel-heading">
                     <div>
                       <p className="eyebrow">EXTRACTION REVIEW</p>
