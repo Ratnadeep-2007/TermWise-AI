@@ -209,14 +209,22 @@ def solve(deal: Deal, options: SolverOptions) -> dict:
                     "stress_result": stressed,
                 }
             )
+    message = "Verified alternatives found under the stated assumptions."
+    if not candidates:
+        message = "No feasible candidate found within the tested bounds. This does not rule out other schedules."
+        if deal.opening_cash < deal.reserve:
+            message += (
+                f" Opening cash ({deal.currency} {deal.opening_cash:,.2f}) is already below "
+                f"the reserve ({deal.currency} {deal.reserve:,.2f}). The reserve is checked "
+                "before any receipts, including a same-day advance. Review your opening "
+                "funding and reserve assumptions; increasing the advance limit alone cannot fix this."
+            )
     return {
         "candidates": candidates[:3],
         "tested": tested,
         "feasible_count": len(candidates),
         "objective": "Lowest advance percentage among tested candidates. Existing milestones and retention are preserved; final payments are combined on the chosen final date.",
         "search": f"Integer advances from 0 to {options.max_advance_pct}% in {options.step_pct}% steps, including the upper bound. Receipt dates and added milestone are fixed to your choices.",
-        "message": "Verified alternatives found under the stated assumptions."
-        if candidates
-        else "No feasible candidate found within the tested bounds. This does not rule out other schedules.",
+        "message": message,
         "assumptions": options.model_dump(),
     }

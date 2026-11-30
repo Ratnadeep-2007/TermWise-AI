@@ -29,7 +29,7 @@ Build mode: autonomous as explicitly requested in the user's supplied brief. Der
   Commit: `Verify document intake, stress tests and decision reports`
 
 ## Hands-on Checkpoints
-- [ ] User explores a usable workflow and supplies observations.
+- [x] User explores a usable workflow and supplies observations (reported reserve validation error and supplied actual input values; requested a simpler frontend).
 - [ ] Final kick-the-tires exploration and feedback completed.
 
 ## Final Review
@@ -49,4 +49,6 @@ Activity mode: Reference-only map; hands-on review pending.
 ## Revisions
 - The user supplied a detailed build brief and explicitly requested autonomous development; draft artifacts record those supplied choices without inventing planning interviews or approval exchanges.
 
-Mechanical verification: 56 backend tests and 4 browser tests passed; see evaluation/results.md. Completed slice boxes describe implementation/agent checks only. Human review boxes remain open.
+Mechanical verification: 64 backend tests and 10 browser tests passed; see evaluation/results.md. Completed slice boxes describe implementation/agent checks only. Human review boxes remain open.
+
+October 23 follow-up: concise UI, native validation and focus, Overview results, report invalidation after stress runs, opening-reserve diagnosis, protected-report assumptions, refreshed screenshots, a reproducible screenshot capture script, testing notes, and a demo narration script. Final learner approval, video recording/publication, and submission are still pending.

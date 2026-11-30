@@ -188,6 +188,37 @@ def test_health_and_headers():
     assert client.get("/api/not-real").status_code == 404
 
 
+def test_healthy_report_does_not_request_unnecessary_funding(supplier):
+    deal = supplier.model_dump(mode="json")
+    deal["opening_cash"] = "140000"
+    response = client.post("/api/report", json={"deal": deal, "scenarios": []})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["analysis"]["baseline"]["reserve_met"]
+    assert "existing schedule" in data["draft"]
+    assert "Could we discuss an advance" not in data["draft"]
+
+
+@pytest.mark.parametrize("maximum", [60, 67])
+def test_protected_report_discloses_protection_settings(supplier, maximum):
+    response = client.post(
+        "/api/report",
+        json={
+            "deal": supplier.model_dump(mode="json"),
+            "scenarios": [],
+            "options": {
+                "advance_date": "2026-11-01",
+                "max_advance_pct": maximum,
+                "protect_scenario": {"delay_days": 15, "expense_increase_pct": "20"},
+            },
+        },
+    )
+    assert response.status_code == 200
+    assert "Additional protection assumptions:" in response.json()["markdown"]
+    assert "delay_days=15" in response.json()["markdown"]
+    assert "expense_increase_pct=20" in response.json()["markdown"]
+
+
 def test_semantic_schedule_can_populate_non_labeled_terms(monkeypatch):
     monkeypatch.setenv("TERMWISE_AI_URL", "https://provider.example/chat")
     monkeypatch.setenv("TERMWISE_AI_MODEL", "test")

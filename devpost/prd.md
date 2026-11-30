@@ -17,7 +17,7 @@ Source: `scope.md > The Core Loop`, `scope.md > The Unique Kernel`, and the user
 8. Generate a report and editable draft. Download the report. No message is sent.
 
 ## Screens and Layout
-An overview and connected workspace views: Deal & inputs, Cash-flow timeline, Stress tests, Counteroffer Lab, Decision report. Persistent navigation on desktop, scrollable navigation on mobile. All views refer to the same in-memory deal.
+An overview and connected workspace views: Deal & inputs, Cash timeline, Stress tests, Counteroffer, Report. Persistent navigation on desktop, six visible navigation choices on mobile. Overview shows a start screen before calculation and the deal summary afterward. Optional settings and report preview are expandable. All views refer to the same in-memory deal.
 
 ## Look and Feel
 User direction: restrained fintech experience, consistent typography, responsive forms, actual charts, useful errors, loading and empty states, accessible controls, and no decorative scores. Derived implementation: Manrope headings, DM Sans body, cream canvas, green navigation, understated lime details; self-hosted fonts. No gradients or excessive motion.
@@ -29,24 +29,24 @@ Source: `scope.md > The Core Loop`. Support text PDFs, DOCX, TXT, Markdown, and 
 ### Confirmed financial inputs
 Payments must add up exactly to contract value; all events must use the deal currency and valid calendar dates. Changing a financial input clears results and confirmation. Other incoming/outgoing events remain separate from the contract's receipts. Amounts use two decimal places.
 
-### Cash-flow timeline
+### Cash timeline
 Source: `scope.md > What "Working" Looks Like`. Show the minimum balance, its date, reserve funding gap, cash shortfall, and balances after each event. Disclose outflows-before-inflows ordering on a shared date. Show exact values in a table alongside the chart.
 
 ### Stress tests
 Default comparisons: final/retention payment delayed 15 days, delivery expenses increased 20%, and both. Custom controls also support advance reduction, milestone delay, and earlier project expenses. Reduced advances move to the final payment. These are assumptions, not forecasts.
 
-### Counteroffer Lab
+### Counteroffer
 Source: `scope.md > The Unique Kernel`. Search advance percentages from zero to a configured maximum, with an explicit step. Preserve existing milestones and retention; combine final receipts on their latest or user-chosen final date. Optionally add one milestone and protect against the combined stress scenario. Return up to three smallest verified advances. Never claim global infeasibility from a bounded search.
 
-### Decision report
+### Report
 Source evidence, current confirmed inputs, ledger, scenarios, calculated alternatives, ordering, limitations, notes, and an editable negotiation draft based on verified results. Drafts are calculation templates, not falsely labeled as live AI output. Edited text appears in downloaded Markdown.
 
 ## States and Boundaries
 - Empty: explain how to begin; no fake financial result cards.
 - Loading: status text and disabled input fieldsets during requests.
-- Invalid input: backend rejects with field-level errors without echoing sensitive request bodies.
+- Invalid input: required fields, numeric constraints, and event dates are checked and focused in the browser before calculation; the backend independently validates requests without echoing sensitive request bodies.
 - Parsing/provider failure: local/manual entry remains available.
-- No feasible candidate: explain tested bounds and possible need to change constraints.
+- No feasible candidate: explain tested bounds and possible need to change constraints. Explain an opening reserve breach explicitly; an advance cannot erase a breach checked before receipts.
 - Persistence: tab memory only. Refresh discards inputs. Reports can be explicitly downloaded.
 - Source text: never rendered as executable HTML or treated as a tool instruction.
 

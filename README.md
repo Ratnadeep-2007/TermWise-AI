@@ -8,7 +8,7 @@ TermWise AI is for freelancers, small agencies, and suppliers funding delivery b
 
 ## Run locally
 
-Requires **Python 3.12+**, **Node 22.12+** (Node 24 tested), and npm. From a clean clone:
+Requires **Python 3.11+**, **Node 22.12+** (Node 24 tested), and npm. From a clean clone:
 
 ```bash
 git clone https://github.com/Ratnadeep-2007/TermWise-AI.git
@@ -36,6 +36,8 @@ cd ..
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
+On Windows, `start.bat` sets up missing dependencies, builds the current frontend, and starts the app. A broken/moved `.venv` uses a separate `.venv-local` fallback. You can supply an existing interpreter with `TERMWISE_PYTHON` and a different port with `TERMWISE_PORT`; `start.bat --no-browser` skips opening a browser.
+
 Open **http://127.0.0.1:8000**. The built frontend and API share one origin. API reference: **http://127.0.0.1:8000/api/docs**. No model key is needed for the manual/example workflow or local rule extraction.
 
 For frontend development, run the API as above and, in a second terminal, run `npm run dev` inside `frontend/`. Open http://localhost:5173. Vite proxies `/api` to the backend. The Python server reads `frontend/dist` when it starts, so rebuild and restart it after production changes.
@@ -47,7 +49,7 @@ For frontend development, run the API as above and, in a second terminal, run `n
 3. Review the contract value, opening cash, reserve, customer receipts, and costs. Check the confirmation box.
 4. Calculate. Baseline minimum: **INR -40,000**; funding needed to maintain the INR 20,000 reserve: **INR 60,000**.
 5. Open Stress tests. The 15-day delay produces **INR -90,000** because a separate INR 50,000 operating commitment falls before the delayed receipt. A 20% delivery-cost increase produces **INR -64,000**. Combined: **INR -114,000**.
-6. Open Counteroffer Lab with advance date **2026-11-01**. A baseline search finds **30% / INR 60,000** as the smallest tested advance. Reduce the maximum to 29% to see an honest no-match result. Optional combined-stress protection needs 67% in this fixture; raise the bound to at least 67% to find it.
+6. Open Counteroffer with advance date **2026-11-01**. A baseline search finds **30% / INR 60,000** as the smallest tested advance. Reduce the maximum to 29% to see an honest no-match result. Optional combined-stress protection needs 67% in this fixture; raise the bound to at least 67% to find it.
 7. Generate the decision report, edit the draft, and download Markdown. Nothing is sent.
 8. Change a financial input. All downstream results and confirmation are invalidated.
 
@@ -64,6 +66,15 @@ The extra operating commitment is separate from the INR 120,000 delivery costs i
 - Bounded advance search with fixed chosen dates, optional extra milestone, preserved existing milestones/retention, and optional stress protection.
 - Recalculated decision report, editable calculation-template negotiation draft, and Markdown download.
 - Responsive UI, self-hosted fonts, reduced motion, loading/error/empty states, and automatic stale-result invalidation.
+
+## Demo and testing notes
+
+- [Every input and expected output](docs/TESTING-WALKTHROUGH.md)
+- [Two-minute demo script](docs/DEMO-SCRIPT.md)
+- [Completion status and remaining external checks](docs/COMPLETION.md)
+- Refresh screenshots against a running app: from `frontend/`, run `node scripts/capture-screenshots.mjs http://127.0.0.1:8000`.
+
+After calculation, Overview shows the current deal's minimum balance, reserve gap, and a short explanation. Optional scenario/payment controls and the report preview expand on demand. Enter actual amounts in required fields; placeholders are not financial inputs. Re-running a stress analysis clears the previous report.
 
 ## Optional AI configuration
 
@@ -116,7 +127,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright starts the production API/static server automatically. If a local instance already uses port 8000, stop it or ensure it serves the current build. CI uses a fresh server. Desktop and mobile profiles exercise intake, source review, calculation, stress tests, solver, report download, invalid totals, and stale-result invalidation.
+Playwright starts a fresh production API/static server on port 8011, separate from your running app. It never reuses a potentially stale server. Override the port with `TERMWISE_TEST_PORT` or the interpreter with `TERMWISE_TEST_PYTHON` when needed. Desktop and mobile profiles exercise intake, source review, calculation, stress tests, solver, report download, invalid totals, and stale-result invalidation.
 
 For a preinstalled browser, optionally set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` and JSON `PLAYWRIGHT_CHROMIUM_ARGS`. The build environment used a separately unpacked packaged Chromium because standard browser downloads were unavailable. That temporary runtime is not an application dependency.
 

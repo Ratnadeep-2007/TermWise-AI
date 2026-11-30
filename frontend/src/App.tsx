@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useEffect,useRef,useState,lazy,Suspense } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
-  Check,
   ChevronRight,
-  CircleHelp,
   FileText,
   FlaskConical,
   LayoutDashboard,
@@ -39,11 +37,11 @@ import type {
   Scenario,
   Solution,
 } from "./types";
-const CashChart = lazy(() => import("./Chart"));
-type View =
-  "overview" | "setup" | "timeline" | "stress" | "counteroffer" | "report";
-const today = () => new Intl.DateTimeFormat("en-CA").format(new Date());
-const blankDeal = (): Deal => ({
+const CashChart=lazy(() => import("./Chart"));
+type View=
+  "overview"|"setup"|"timeline"|"stress"|"counteroffer"|"report";
+const today=() => new Intl.DateTimeFormat("en-CA").format(new Date());
+const blankDeal=(): Deal => ({
   name: "Untitled deal",
   currency: "INR",
   opening_cash: "",
@@ -54,7 +52,7 @@ const blankDeal = (): Deal => ({
   confirmed: false,
   notes: "",
 });
-const blankOptions = (date = today()): Options => ({
+const blankOptions=(date=today()): Options => ({
   max_advance_pct: 60,
   step_pct: 1,
   advance_date: date,
@@ -63,13 +61,13 @@ const blankOptions = (date = today()): Options => ({
   final_date: null,
   protect_scenario: null,
 });
-const links = [
-  { id: "overview", icon: LayoutDashboard, label: "Overview" },
-  { id: "setup", icon: FileText, label: "Deal & inputs" },
-  { id: "timeline", icon: Wallet, label: "Cash-flow timeline" },
-  { id: "stress", icon: FlaskConical, label: "Stress tests" },
-  { id: "counteroffer", icon: SlidersHorizontal, label: "Counteroffer Lab" },
-  { id: "report", icon: ShieldCheck, label: "Decision report" },
+const links=[
+  { id: "overview",icon: LayoutDashboard,label: "Overview" },
+  { id: "setup",icon: FileText,label: "Deal & inputs" },
+  { id: "timeline",icon: Wallet,label: "Cash timeline" },
+  { id: "stress",icon: FlaskConical,label: "Stress tests" },
+  { id: "counteroffer",icon: SlidersHorizontal,label: "Counteroffer" },
+  { id: "report",icon: ShieldCheck,label: "Report" },
 ] as const;
 
 function Field({
@@ -85,7 +83,7 @@ function Field({
     <label className="field">
       <span>{label}</span>
       {children}
-      {hint ? <small>{hint}</small> : null}
+      {hint? <small>{hint}</small>:null}
     </label>
   );
 }
@@ -108,46 +106,52 @@ function Empty({
 }
 
 export default function App() {
-  const [view, setView] = useState<View>("overview");
-  const [deal, setDeal] = useState<Deal>(blankDeal);
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [solution, setSolution] = useState<Solution | null>(null);
-  const [report, setReport] = useState<Report | null>(null);
-  const [draft, setDraft] = useState("");
-  const [extraction, setExtraction] = useState<Extraction | null>(null);
-  const [text, setText] = useState("");
-  const [options, setOptions] = useState<Options>(blankOptions);
-  const [custom, setCustom] = useState<Scenario>({ ...emptyScenario });
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [aiConfigured, setAIConfigured] = useState(false);
-  const [sample, setSample] = useState(false);
-  const upload = useRef<HTMLInputElement>(null);
+  const [view,setView]=useState<View>("overview");
+  const [deal,setDeal]=useState<Deal>(blankDeal);
+  const [analysis,setAnalysis]=useState<Analysis|null>(null);
+  const [solution,setSolution]=useState<Solution|null>(null);
+  const [report,setReport]=useState<Report|null>(null);
+  const [draft,setDraft]=useState("");
+  const [extraction,setExtraction]=useState<Extraction|null>(null);
+  const [text,setText]=useState("");
+  const [options,setOptions]=useState<Options>(blankOptions);
+  const [custom,setCustom]=useState<Scenario>({ ...emptyScenario });
+  const [busy,setBusy]=useState("");
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [aiConfigured,setAIConfigured]=useState(false);
+  const [sample,setSample]=useState(false);
+  const upload=useRef<HTMLInputElement>(null);
+  const dealInputs=useRef<HTMLFieldSetElement>(null);
+  const stressInputs=useRef<HTMLFieldSetElement>(null);
+  const solverInputs=useRef<HTMLFieldSetElement>(null);
   useEffect(() => {
-    api<{ ai_configured: boolean }>("/health")
+    api<{ ai_configured: boolean; }>("/health")
       .then((r) => setAIConfigured(r.ai_configured))
       .catch(() =>
         setError(
           "The backend is unavailable. Start the API server using the README instructions.",
         ),
       );
-  }, []);
+  },[]);
   useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(""), 4000);
+    if(!notice) return;
+    const timer=setTimeout(() => setNotice(""),4000);
     return () => clearTimeout(timer);
-  }, [notice]);
+  },[notice]);
   // Step 2 of intake: after an upload/extraction, bring the review
   // panel into view so the user verifies (and edits) the fields.
   useEffect(() => {
-    if (!extraction) return;
+    if(!extraction) return;
     document
       .getElementById("extraction-review")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [extraction]);
-  const currency = deal.currency;
-  const fmt = (v: string | number) => money(v, currency);
+      ?.scrollIntoView({ behavior: "smooth",block: "start" });
+  },[extraction]);
+  useEffect(() => {
+    window.scrollTo({ top: 0,behavior: "auto" });
+  },[view]);
+  const currency=deal.currency;
+  const fmt=(v: string|number) => money(v,currency);
   function clearResults() {
     setAnalysis(null);
     setSolution(null);
@@ -160,64 +164,66 @@ export default function App() {
       ...next,
       confirmed: false,
       term_evidence:
-        next.term_evidence ||
-        (next.contract_value !== undefined || next.currency !== undefined
+        next.term_evidence||
+        (next.contract_value!==undefined||next.currency!==undefined
           ? prev.term_evidence?.map((source) => ({
-              ...source,
-              status: "user_corrected" as const,
-            }))
-          : prev.term_evidence),
+            ...source,
+            status: "user_corrected" as const,
+          }))
+          :prev.term_evidence),
     }));
     clearResults();
     setError("");
   }
   function changeOptions(next: Partial<Options>) {
-    setOptions((prev) => ({ ...prev, ...next }));
+    setOptions((prev) => ({ ...prev,...next }));
     setSolution(null);
     setReport(null);
+    setDraft("");
   }
-  function patchEvent(id: string, next: Partial<CashEvent>) {
+  function patchEvent(id: string,next: Partial<CashEvent>) {
     edit({
       events: deal.events.map((e) =>
-        e.id === id
+        e.id===id
           ? {
-              ...e,
-              ...next,
-              source: e.source
-                ? { ...e.source, status: "user_corrected" }
-                : undefined,
-            }
-          : e,
+            ...e,
+            ...next,
+            source: e.source
+              ? { ...e.source,status: "user_corrected" }
+              :undefined,
+          }
+          :e,
       ),
     });
   }
-  async function perform(label: string, fn: () => Promise<void>) {
+  async function perform(label: string,fn: () => Promise<void>) {
     setBusy(label);
     setError("");
     try {
       await fn();
-    } catch (e) {
+    } catch(e) {
       setError(
         e instanceof Error
           ? e.message
-          : "Something went wrong. Please try again.",
+          :"Something went wrong. Please try again.",
       );
     } finally {
       setBusy("");
     }
   }
   async function loadSample() {
-    await perform("Loading fictional example", async () => {
-      const data = await api<{ deal: Deal; contract_text: string }>("/sample");
+    await perform("Loading fictional example",async () => {
+      const data=await api<{ deal: Deal; contract_text: string; }>("/sample");
       setDeal(data.deal);
       setText(data.contract_text);
       setOptions(blankOptions(data.deal.opening_date));
       setExtraction(null);
       clearResults();
+      setCustom({ ...emptyScenario });
       setSample(true);
       setView("setup");
       setNotice(
-        "Fictional supplier example loaded. Review the terms and confirm your inputs.",
+        "Example loaded. Review and confirm the inputs.",
       );
     });
   }
@@ -227,40 +233,42 @@ export default function App() {
     setExtraction(null);
     clearResults();
     setOptions(blankOptions());
+    setCustom({ ...emptyScenario });
+    setNotice("");
     setSample(false);
     setView("setup");
     setError("");
   }
   function useExtraction(result: Extraction) {
     setExtraction(result);
-    if (result.opening_date)
-      setOptions((prev) => ({ ...prev, advance_date: result.opening_date! }));
+    if(result.opening_date)
+      setOptions((prev) => ({ ...prev,advance_date: result.opening_date! }));
     edit({
-      contract_value: result.contract_value || deal.contract_value,
-      currency: result.currency || deal.currency,
-      opening_cash: result.opening_cash || deal.opening_cash,
-      reserve: result.reserve || deal.reserve,
-      opening_date: result.opening_date || deal.opening_date,
+      contract_value: result.contract_value||deal.contract_value,
+      currency: result.currency||deal.currency,
+      opening_cash: result.opening_cash||deal.opening_cash,
+      reserve: result.reserve||deal.reserve,
+      opening_date: result.opening_date||deal.opening_date,
       term_evidence: result.fields.map((f) => f.source),
       events: [
         ...result.payments,
         ...(result.costs?.length
           ? result.costs
-          : deal.events.filter((e) => !paymentKinds.includes(e.kind))),
+          :deal.events.filter((e) => !paymentKinds.includes(e.kind))),
       ],
       notes:
-        result.warnings.length && deal.notes
+        result.warnings.length&&deal.notes
           ? `${deal.notes}\n${result.warnings.join("\n")}`
-          : result.warnings.join("\n") || deal.notes,
+          :result.warnings.join("\n")||deal.notes,
     });
     setNotice(
-      "Extracted terms are ready for review. Resolve missing values and confirm before calculating.",
+      "Review the extracted terms, then confirm your inputs.",
     );
   }
   async function extractText() {
-    await perform("Reading payment terms", async () =>
+    await perform("Reading payment terms",async () =>
       useExtraction(
-        await api<Extraction>("/extract/text", {
+        await api<Extraction>("/extract/text",{
           text,
           name: "Pasted payment terms",
         }),
@@ -268,15 +276,32 @@ export default function App() {
     );
   }
   async function extractFile(file: File) {
-    const form = new FormData();
-    form.append("file", file);
-    await perform("Reading your document", async () =>
-      useExtraction(await api<Extraction>("/extract/upload", undefined, form)),
+    const form=new FormData();
+    form.append("file",file);
+    await perform("Reading your document",async () =>
+      useExtraction(await api<Extraction>("/extract/upload",undefined,form)),
     );
   }
-  async function calculate(target: View = "timeline") {
-    await perform("Calculating the dated ledger", async () => {
-      const data = await api<Analysis>("/analyze", {
+  function validateInputs(section: HTMLFieldSetElement|null) {
+    const controls=section?.querySelectorAll<
+      HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement
+    >("input, select, textarea");
+    const invalid=Array.from(controls||[]).find((control) => !control.checkValidity());
+    if(invalid) {
+      const label=invalid.getAttribute("aria-label")||
+        invalid.labels?.[0]?.querySelector("span")?.textContent||"this field";
+      setError(invalid.validity.valueMissing
+        ? `Enter ${label.toLowerCase()}.`
+        :`Check ${label.toLowerCase()}: ${invalid.validationMessage}`);
+      invalid.reportValidity();
+      return false;
+    }
+    return true;
+  }
+  async function calculate(target: View="timeline") {
+    if(!validateInputs(dealInputs.current)) return;
+    await perform("Calculating the dated ledger",async () => {
+      const data=await api<Analysis>("/analyze",{
         deal,
         scenarios: defaultScenarios,
       });
@@ -285,39 +310,44 @@ export default function App() {
     });
   }
   async function runCustom() {
-    await perform("Testing your assumptions", async () => {
-      setAnalysis(
-        await api<Analysis>("/analyze", {
-          deal,
-          scenarios: [...defaultScenarios, custom],
-        }),
-      );
+    if(!validateInputs(stressInputs.current)) return;
+    await perform("Testing your assumptions",async () => {
+      const result=await api<Analysis>("/analyze",{
+        deal,
+        scenarios: [...defaultScenarios,custom],
+      });
+      setAnalysis(result);
+      setReport(null);
+      setDraft("");
     });
   }
   async function findTerms() {
-    await perform("Searching and verifying schedules", async () => {
-      setSolution(await api<Solution>("/solve", { deal, options }));
+    if(!validateInputs(solverInputs.current)) return;
+    await perform("Searching and verifying schedules",async () => {
+      setSolution(await api<Solution>("/solve",{ deal,options }));
+      setReport(null);
+      setDraft("");
     });
   }
   async function buildReport() {
-    await perform("Preparing evidence and calculations", async () => {
-      const data = await api<Report>("/report", {
+    await perform("Preparing evidence and calculations",async () => {
+      const data=await api<Report>("/report",{
         deal,
         scenarios:
-          analysis?.scenarios.map((s) => s.assumptions) || defaultScenarios,
-        options: solution ? options : null,
+          analysis?.scenarios.map((s) => s.assumptions)||defaultScenarios,
+        options: solution? options:null,
       });
       setReport(data);
       setDraft(data.draft);
     });
   }
-  function download(name: string, content: string, type = "text/markdown") {
-    const url = URL.createObjectURL(new Blob([content], { type }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
+  function download(name: string,content: string,type="text/markdown") {
+    const url=URL.createObjectURL(new Blob([content],{ type }));
+    const a=document.createElement("a");
+    a.href=url;
+    a.download=name;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url),1000);
   }
   function addEvent(kind: Kind) {
     edit({
@@ -326,11 +356,11 @@ export default function App() {
         {
           id: crypto.randomUUID(),
           label:
-            kind === "expense"
+            kind==="expense"
               ? "Project expense"
-              : kind === "other_inflow"
+              :kind==="other_inflow"
                 ? "Other receipt"
-                : "Payment",
+                :"Payment",
           date: deal.opening_date,
           amount: "",
           kind,
@@ -345,69 +375,104 @@ export default function App() {
       term_evidence: prev.term_evidence?.map((s) => ({
         ...s,
         status:
-          s.status === "user_corrected" ? "user_corrected" : "user_confirmed",
+          s.status==="user_corrected"? "user_corrected":"user_confirmed",
       })),
       events: prev.events.map((e) => ({
         ...e,
         source: e.source
           ? {
-              ...e.source,
-              status:
-                e.source.status === "user_corrected"
-                  ? "user_corrected"
-                  : "user_confirmed",
-            }
-          : null,
+            ...e.source,
+            status:
+              e.source.status==="user_corrected"
+                ? "user_corrected"
+                :"user_confirmed",
+          }
+          :null,
       })),
     }));
     clearResults();
   }
-  const titles: Record<View, { eyebrow: string; title: string; sub: string }> =
-    {
-      overview: {
-        eyebrow: "PAYMENT-TERM INTELLIGENCE",
-        title: "A good deal should work\nfor your cash flow, too.",
-        sub: "See the cash impact before you commit. Test the unexpected. Find terms you can work with.",
-      },
-      setup: {
-        eyebrow: "01 / DEFINE THE DEAL",
-        title: "Start with the terms.",
-        sub: "Bring your contract. Add the costs. Keep every assumption in view.",
-      },
-      timeline: {
-        eyebrow: "02 / UNDERSTAND THE TIMING",
-        title: "Follow the money.",
-        sub: "A dated view of what arrives, what leaves, and where your reserve needs support.",
-      },
-      stress: {
-        eyebrow: "03 / TEST THE UNEXPECTED",
-        title: "Give the deal a stress test.",
-        sub: "Change the assumptions. See what happens to your cash, event by event.",
-      },
-      counteroffer: {
-        eyebrow: "04 / FIND A WAY FORWARD",
-        title: "Make the terms work.",
-        sub: "Calculate alternative payment schedules within the limits you choose.",
-      },
-      report: {
-        eyebrow: "05 / DECIDE WITH CONTEXT",
-        title: "Your numbers. Your next move.",
-        sub: "A traceable report and an editable negotiation draft, grounded in your inputs.",
-      },
-    };
+  const titles: Record<View,{ title: string; sub: string; }>=
+  {
+    overview: {
+      title: analysis? deal.name:"Can you afford this deal?",
+      sub: analysis? "Your cash position under the confirmed payment terms.":"Check whether your cash will cover costs before the customer pays.",
+    },
+    setup: {
+      title: "Deal & inputs",
+      sub: "Add your terms and costs. Review before calculating.",
+    },
+    timeline: {
+      title: "Cash timeline",
+      sub: "Your balance after each payment and cost.",
+    },
+    stress: {
+      title: "Stress tests",
+      sub: "What if payments are late or costs rise? Scenarios, not predictions.",
+    },
+    counteroffer: {
+      title: "Find better terms",
+      sub: "Find the smallest tested advance that maintains your cash reserve.",
+    },
+    report: {
+      title: "Decision report",
+      sub: "Save your analysis and review a negotiation draft.",
+    },
+  };
 
-  function eventTable(events: CashEvent[], payments: boolean) {
+  function resultSummary() {
+    if(!analysis) return null;
+    return (
+      <div className="metrics">
+        <article>
+          <span>LOWEST BALANCE</span>
+          <strong
+            className={
+              Number(analysis.baseline.minimum_balance)<
+                Number(deal.reserve)
+                ? "negative"
+                :""
+            }
+          >
+            {fmt(analysis.baseline.minimum_balance)}
+          </strong>
+          <small>On {analysis.baseline.minimum_date}</small>
+        </article>
+        <article>
+          <span>RESERVE GAP</span>
+          <strong>{fmt(analysis.baseline.additional_funding)}</strong>
+          <small>Reserve target: {fmt(deal.reserve)}</small>
+        </article>
+        <article>
+          <span>CASH RESERVE</span>
+          <strong className="metric-status">
+            {analysis.baseline.reserve_met? (
+              <CheckCircle2 size={23} />
+            ):(
+              <AlertTriangle size={23} />
+            )}
+            {analysis.baseline.reserve_met
+              ? "Maintained"
+              :"Below reserve"}
+          </strong>
+          <small>Based on your inputs</small>
+        </article>
+      </div>
+    );
+  }
+
+  function eventTable(events: CashEvent[],payments: boolean) {
     return (
       <div className="event-list">
-        {events.map((event, i) => (
+        {events.map((event,i) => (
           <div className="event-edit" key={event.id}>
-            <span className="row-number">{String(i + 1).padStart(2, "0")}</span>
+            <span className="row-number">{String(i+1).padStart(2,"0")}</span>
             <Field label="Description">
               <input
-                aria-label={`${payments ? "Payment" : "Cost"} ${i + 1} description`}
+                aria-label={`${payments? "Payment":"Cost"} ${i+1} description`}
                 value={event.label}
                 onChange={(e) =>
-                  patchEvent(event.id, { label: e.target.value })
+                  patchEvent(event.id,{ label: e.target.value })
                 }
                 required
                 maxLength={200}
@@ -415,41 +480,43 @@ export default function App() {
             </Field>
             <Field label="Type">
               <select
-                aria-label={`${payments ? "Payment" : "Cost"} ${i + 1} type`}
+                aria-label={`${payments? "Payment":"Cost"} ${i+1} type`}
                 value={event.kind}
                 onChange={(e) =>
-                  patchEvent(event.id, { kind: e.target.value as Kind })
+                  patchEvent(event.id,{ kind: e.target.value as Kind })
                 }
               >
                 {(payments
                   ? paymentKinds
-                  : ["expense", "other_inflow", "other_outflow"]
+                  :["expense","other_inflow","other_outflow"]
                 ).map((k) => (
                   <option value={k} key={k}>
-                    {k.replaceAll("_", " ")}
+                    {k.replaceAll("_"," ")}
                   </option>
                 ))}
               </select>
             </Field>
             <Field label={`Amount (${currency})`}>
               <input
-                aria-label={`${payments ? "Payment" : "Cost"} ${i + 1} amount`}
+                aria-label={`${payments? "Payment":"Cost"} ${i+1} amount`}
                 type="number"
                 min="0"
                 step="0.01"
+                max="1000000000000"
                 value={event.amount}
                 onChange={(e) =>
-                  patchEvent(event.id, { amount: e.target.value })
+                  patchEvent(event.id,{ amount: e.target.value })
                 }
                 required
               />
             </Field>
             <Field label="Calendar date">
               <input
-                aria-label={`${payments ? "Payment" : "Cost"} ${i + 1} date`}
+                aria-label={`${payments? "Payment":"Cost"} ${i+1} date`}
                 type="date"
+                min={deal.opening_date}
                 value={event.date}
-                onChange={(e) => patchEvent(event.id, { date: e.target.value })}
+                onChange={(e) => patchEvent(event.id,{ date: e.target.value })}
                 required
               />
             </Field>
@@ -457,38 +524,38 @@ export default function App() {
               className="icon-button delete"
               aria-label={`Remove ${event.label}`}
               onClick={() =>
-                edit({ events: deal.events.filter((e) => e.id !== event.id) })
+                edit({ events: deal.events.filter((e) => e.id!==event.id) })
               }
               type="button"
             >
               <Trash2 size={16} />
             </button>
-            {event.source ? (
+            {event.source? (
               <details className="row-source">
                 <summary>
                   Source evidence · {event.source.document}
                   {event.source.page
                     ? ` · page ${event.source.page}`
-                    : ""} · {event.source.status.replaceAll("_", " ")}
+                    :""} · {event.source.status.replaceAll("_"," ")}
                 </summary>
                 <blockquote>{event.source.quote}</blockquote>
-                {event.source.status === "user_corrected" ? (
+                {event.source.status==="user_corrected"? (
                   <small>
                     The current value was edited by you; the original passage is
                     preserved.
                   </small>
-                ) : null}
+                ):null}
               </details>
-            ) : null}
+            ):null}
           </div>
         ))}
-        {!events.length ? (
+        {!events.length? (
           <p className="muted">
             {payments
               ? "Add the customer’s payment schedule. Its total must equal the contract value."
-              : "Add delivery costs and any other known cash movements."}
+              :"Add delivery costs and any other known cash movements."}
           </p>
-        ) : null}
+        ):null}
       </div>
     );
   }
@@ -512,51 +579,34 @@ export default function App() {
             TermWise<span className="brand-ai">AI</span>
           </span>
         </button>
-        <div className="workspace-label">
-          YOUR WORKSPACE <span>01</span>
-        </div>
         <nav aria-label="Workspace">
-          {links.map(({ id, label, icon: Icon }) => (
+          {links.map(({ id,label,icon: Icon }) => (
             <button
               key={id}
-              className={`nav-link ${view === id ? "active" : ""}`}
+              className={`nav-link ${view===id? "active":""}`}
+              aria-current={view===id? "page":undefined}
               disabled={!!busy}
               onClick={() => setView(id)}
             >
               <Icon size={18} />
               <span>{label}</span>
-              {view === id ? <span className="active-dot" /> : null}
+              {view===id? <span className="active-dot" />:null}
             </button>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <div className="tiny-label">BUILT FOR THE BEFORE</div>
-          <p>Better terms start with a clearer picture.</p>
-          <div className="note-line" />
-          <span>
-            <ShieldCheck size={15} /> Your decision, always.
-          </span>
-        </div>
-        <div className="sidebar-footer">
-          <span className="avatar">TW</span>
-          <div>
-            Local workspace<small>No account required</small>
-          </div>
-          <CircleHelp size={17} />
-        </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
           <div>
             Workspace <ChevronRight size={14} />
-            <strong>{links.find((l) => l.id === view)?.label}</strong>
+            <strong>{links.find((l) => l.id===view)?.label}</strong>
           </div>
           <span className="privacy">
-            <span className="status-dot" /> Documents processed in memory
+            <span className="status-dot" /> Not saved after refresh
           </span>
         </header>
         <main id="main" tabIndex={-1}>
-          {error ? (
+          {error? (
             <div className="alert error" role="alert">
               <AlertTriangle size={19} />
               <div>
@@ -567,26 +617,26 @@ export default function App() {
                 <X size={18} />
               </button>
             </div>
-          ) : null}
-          {notice ? (
+          ):null}
+          {notice? (
             <div className="toast" role="status">
               <CheckCircle2 size={17} />
               {notice}
             </div>
-          ) : null}
-          {busy ? (
+          ):null}
+          {busy? (
             <div className="progress" role="status">
               <LoaderCircle size={16} className="spin" />
               {busy}…
             </div>
-          ) : null}
+          ):null}
           <div className="page-heading">
             <div>
-              <p className="eyebrow">{titles[view].eyebrow}</p>
               <h1>{titles[view].title}</h1>
               <p className="subtitle">{titles[view].sub}</p>
+              {sample&&view!=="setup"? <span className="pill soft">Fictional example</span>:null}
             </div>
-            {view !== "overview" ? (
+            {view!=="overview"||analysis? (
               <button
                 className="button secondary compact"
                 onClick={startNew}
@@ -595,162 +645,67 @@ export default function App() {
                 <Plus size={16} />
                 New deal
               </button>
-            ) : (
-              <span className="edition">
-                THE PRE-DEAL WORKSPACE
-                <br />
-                <b>Know before you agree.</b>
-              </span>
-            )}
+            ):null}
           </div>
 
-          {view === "overview" ? (
+          {view==="overview"&&!analysis? (
+            <section className="panel start-panel" aria-label="Start a cash-flow analysis">
+              <div className="actions">
+                <button className="button primary" onClick={startNew} disabled={!!busy}>
+                  Analyze a new deal <ArrowUpRight size={18} />
+                </button>
+                <button className="button secondary" onClick={loadSample} disabled={!!busy}>
+                  Try the supplier example <ArrowRight size={16} />
+                </button>
+              </div>
+              <ol className="start-steps" aria-label="How it works">
+                <li><FileText size={20} /><span>Add terms & costs</span></li>
+                <li><Wallet size={20} /><span>Check your cash</span></li>
+                <li><SlidersHorizontal size={20} /><span>Compare payment options</span></li>
+              </ol>
+              <p className="small muted">Your work stays in this tab. Refreshing clears it.</p>
+            </section>
+          ):null}
+
+          {view==="overview"&&analysis? (
             <>
-              <section className="hero-panel">
-                <div className="hero-copy">
-                  <span className="pill">
-                    <span className="status-dot" /> FROM CONTRACT TO
-                    COUNTEROFFER
-                  </span>
-                  <h2>
-                    Profit on paper.
-                    <br />
-                    <em>Clarity in practice.</em>
-                  </h2>
-                  <p>
-                    A profitable order can still leave you short of cash. Put
-                    payment dates and delivery costs on the same timeline, then
-                    calculate a better way forward.
-                  </p>
-                  <div className="actions">
-                    <button
-                      className="button primary"
-                      onClick={startNew}
-                      disabled={!!busy}
-                    >
-                      Analyze a new deal <ArrowUpRight size={18} />
-                    </button>
-                    <button
-                      className="text-button"
-                      onClick={loadSample}
-                      disabled={!!busy}
-                    >
-                      Try the supplier example <ArrowRight size={16} />
-                    </button>
-                  </div>
-                  <div className="hero-foot">
-                    <Check size={14} /> No bank connection <Check size={14} />{" "}
-                    No money movement
-                  </div>
-                </div>
-                <div className="deal-preview">
-                  <div className="preview-head">
-                    <span className="preview-icon">
-                      <FileText size={20} />
-                    </span>
-                    <span>
-                      One deal. A clearer picture.
-                      <small>ILLUSTRATIVE WORKFLOW · NOT A LIVE RESULT</small>
-                    </span>
-                    <ArrowUpRight size={20} />
-                  </div>
-                  <div className="mini-ledger">
-                    <span>01</span>
-                    <div>
-                      Read the terms
-                      <small>Source passages, not guesswork</small>
-                    </div>
-                    <CheckCircle2 size={20} />
-                  </div>
-                  <div className="mini-ledger">
-                    <span>02</span>
-                    <div>
-                      See the cash timing
-                      <small>Expenses and receipts, together</small>
-                    </div>
-                    <Wallet size={20} />
-                  </div>
-                  <div className="mini-ledger">
-                    <span>03</span>
-                    <div>
-                      Find workable terms
-                      <small>Calculated. Verified. Explained.</small>
-                    </div>
-                    <SlidersHorizontal size={20} />
-                  </div>
-                  <div className="preview-bottom">
-                    <span>YOUR CASH RESERVE</span>
-                    <strong>
-                      A constraint worth protecting.<span>↗</span>
-                    </strong>
-                  </div>
+              {resultSummary()}
+              <section className="panel">
+                <h2>{analysis.baseline.reserve_met? "Your reserve is maintained":"Your cash needs support"}</h2>
+                <p className="small">
+                  {Number(analysis.baseline.cash_shortfall)>0
+                    ? `Cash falls ${fmt(analysis.baseline.cash_shortfall)} below zero.`
+                    :analysis.baseline.reserve_met
+                      ? "The modeled payments cover costs while maintaining your reserve."
+                      :"Cash stays at or above zero, but falls below your chosen reserve."}
+                  {" "}Lowest balance follows {analysis.baseline.timeline.find((row) => row.balance===analysis.baseline.minimum_balance)?.label||"opening cash"} on {analysis.baseline.minimum_date}.
+                </p>
+                <div className="actions">
+                  <button className="button secondary" onClick={() => setView("timeline")}>View cash timeline <Wallet size={17} /></button>
+                  <button className="button primary" onClick={() => setView("counteroffer")}>Find workable terms <ArrowUpRight size={17} /></button>
                 </div>
               </section>
-              <div className="section-heading">
-                <h2>A little more foresight. A better conversation.</h2>
-                <span>HOW IT WORKS</span>
-              </div>
-              <div className="feature-grid">
-                {[
-                  {
-                    n: "01",
-                    icon: FileText,
-                    t: "Understand what you’re agreeing to.",
-                    p: "Review payment clauses alongside their source. Correct the terms before they become assumptions.",
-                  },
-                  {
-                    n: "02",
-                    icon: FlaskConical,
-                    t: "Plan for the less convenient version.",
-                    p: "What if the customer pays late? What if costs rise? Test those changes against your cash reserve.",
-                  },
-                  {
-                    n: "03",
-                    icon: SlidersHorizontal,
-                    t: "Bring numbers to the negotiation.",
-                    p: "Explore advance and milestone schedules that satisfy your reserve target under stated assumptions.",
-                  },
-                ].map(({ n, icon: Icon, t, p }) => (
-                  <article className="feature" key={n}>
-                    <div>
-                      <Icon size={22} />
-                      <span>{n}</span>
-                    </div>
-                    <h3>{t}</h3>
-                    <p>{p}</p>
-                  </article>
-                ))}
-              </div>
-              <div className="bottom-note">
-                <ShieldCheck size={17} />
-                <p>
-                  Made for freelancers, agencies, and small suppliers. Decision
-                  support based on your inputs, with every assumption in view.
-                </p>
-              </div>
             </>
-          ) : null}
+          ):null}
 
-          {view === "setup" ? (
-            <fieldset className="page-fieldset" disabled={!!busy}>
-              {sample ? (
+          {view==="setup"? (
+            <fieldset ref={dealInputs} className="page-fieldset" disabled={!!busy}>
+              {sample? (
                 <div className="sample-banner">
                   <FlaskConical size={17} />
                   <span>
-                    Fictional supplier example. All dates and figures are for
-                    demonstration.
+                    Fictional supplier example. Review before calculating.
                   </span>
                   <button className="text-button" onClick={startNew}>
                     Clear example <X size={14} />
                   </button>
                 </div>
-              ) : null}
+              ):null}
               <div className="setup-grid">
                 <section className="panel intake">
                   <div className="panel-heading">
                     <div>
-                      <p className="eyebrow">SOURCE DOCUMENT</p>
-                      <h2>Bring the details.</h2>
+                      <h2>Contract</h2>
                     </div>
                     <FileText size={22} />
                   </div>
@@ -759,7 +714,7 @@ export default function App() {
                     onClick={() => upload.current?.click()}
                   >
                     <Upload size={26} />
-                    <strong>Choose a contract or purchase order</strong>
+                    <strong>Upload contract</strong>
                     <span>PDF, DOCX, TXT or Markdown · up to 10 MB</span>
                   </button>
                   <input
@@ -768,15 +723,14 @@ export default function App() {
                     accept=".pdf,.docx,.txt,.md"
                     hidden
                     onChange={(e) => {
-                      if (e.target.files?.[0])
+                      if(e.target.files?.[0])
                         void extractFile(e.target.files[0]);
-                      e.target.value = "";
+                      e.target.value="";
                     }}
                   />
                   <p className="small muted">
-                    Text PDFs supported. Scans need manual entry. Document text
-                    is sent to your configured AI provider only when one is
-                    configured.
+                    Text PDFs only. Scans need manual entry.
+                    {aiConfigured? " Document text is sent to your configured AI provider.":""}
                   </p>
                   <div className="or-divider">OR PASTE THE TERMS</div>
                   <label className="field">
@@ -786,33 +740,29 @@ export default function App() {
                       rows={6}
                       value={text}
                       onChange={(e) => setText(e.target.value)}
-                      placeholder={
-                        "Contract value: INR 200000\nOpening cash: INR 80000 on 2026-11-01\nMinimum reserve: INR 20000\nFinal: INR 200000 on 2027-01-15\nExpense: Materials INR 70000 on 2026-11-05"
-                      }
+                      placeholder="Paste your payment terms here"
                       maxLength={60000}
                     />
                   </label>
                   <button
                     className="button secondary full"
                     onClick={extractText}
-                    disabled={!text.trim() || !!busy}
+                    disabled={!text.trim()||!!busy}
                   >
                     Extract & review terms <ArrowRight size={16} />
                   </button>
                   <div className="provider-note">
                     <span className="status-dot" />
                     {aiConfigured
-                      ? "Semantic AI configured; manual confirmation required."
-                      : "Local rule-based extraction · no AI key configured"}
+                      ? "AI extraction: review required"
+                      :"Rule-based extraction: no live AI"}
                   </div>
                 </section>
                 <section className="panel">
                   <div className="panel-heading">
                     <div>
-                      <p className="eyebrow">YOUR ASSUMPTIONS</p>
-                      <h2>The financial picture.</h2>
+                      <h2>Cash available</h2>
                     </div>
-                    <span className="pill soft">Editable inputs</span>
                   </div>
                   <div className="form-grid">
                     <Field label="Deal name">
@@ -828,7 +778,7 @@ export default function App() {
                         value={currency}
                         onChange={(e) => edit({ currency: e.target.value })}
                       >
-                        {["INR", "USD", "EUR", "GBP"].map((c) => (
+                        {["INR","USD","EUR","GBP"].map((c) => (
                           <option key={c}>{c}</option>
                         ))}
                       </select>
@@ -838,17 +788,20 @@ export default function App() {
                         type="number"
                         min="0.01"
                         step="0.01"
+                        max="1000000000000"
                         value={deal.contract_value}
+                        required
                         onChange={(e) =>
                           edit({ contract_value: e.target.value })
                         }
-                        placeholder="200000"
+                        placeholder="Enter amount"
                       />
                     </Field>
                     <Field label="Opening cash available on">
                       <input
                         type="date"
                         value={deal.opening_date}
+                        required
                         onChange={(e) => {
                           edit({ opening_date: e.target.value });
                           changeOptions({ advance_date: e.target.value });
@@ -860,67 +813,66 @@ export default function App() {
                         type="number"
                         min="0"
                         step="0.01"
+                        max="1000000000000"
                         value={deal.opening_cash}
+                        required
                         onChange={(e) => edit({ opening_cash: e.target.value })}
-                        placeholder="80000"
+                        placeholder="Enter amount"
                       />
                     </Field>
                     <Field
                       label={`Minimum cash reserve (${currency})`}
-                      hint="The balance you want to preserve throughout delivery."
+                      hint="Cash you want to keep available."
                     >
                       <input
                         type="number"
                         min="0"
                         step="0.01"
+                        max="1000000000000"
                         value={deal.reserve}
+                        required
                         onChange={(e) => edit({ reserve: e.target.value })}
-                        placeholder="20000"
+                        placeholder="Enter amount"
                       />
                     </Field>
                   </div>
-                  <div className="insight-box">
-                    <ShieldCheck size={20} />
-                    <p>
-                      <strong>Dates matter as much as amounts.</strong>Use
-                      confirmed calendar dates. A clause like “60 days after
-                      acceptance” needs an acceptance date before it can be
-                      modeled.
-                    </p>
-                  </div>
+                  <p className="small muted">Use calendar dates; resolve any payment triggers first.</p>
                 </section>
               </div>
-              {extraction ? (
+              {extraction? (
                 <section className="panel evidence" id="extraction-review">
                   <div className="panel-heading">
                     <div>
-                      <p className="eyebrow">EXTRACTION REVIEW</p>
-                      <h2>Keep the source in sight.</h2>
+                      <h2>Review extracted terms</h2>
                     </div>
                     <span className="pill soft">
-                      {extraction.mode.replaceAll("_", " ")}
+                      {extraction.mode.replaceAll("_"," ")}
                     </span>
                   </div>
-                  <p className="small muted">{extraction.notice}</p>
-                  {extraction.warnings.length ? (
+                  <p className="small muted">
+                    {extraction.mode==="local_rules"
+                      ? "Local rule-based extraction, not semantic AI. Review amounts and dates."
+                      :"AI-assisted extraction. Check amounts and dates against the source."}
+                  </p>
+                  {extraction.warnings.length? (
                     <div className="alert warning">
                       <AlertTriangle size={19} />
                       <ul>
-                        {extraction.warnings.map((w, i) => (
+                        {extraction.warnings.map((w,i) => (
                           <li key={i}>{w}</li>
                         ))}
                       </ul>
                     </div>
-                  ) : null}
+                  ):null}
                   <div className="evidence-grid">
-                    {extraction.fields.map((f, i) => (
+                    {extraction.fields.map((f,i) => (
                       <article className="evidence-card" key={i}>
                         <div>
                           <strong>{f.name}</strong>
                           <span>
                             {f.source.page
                               ? `PAGE ${f.source.page}`
-                              : "SOURCE EXCERPT"}
+                              :"SOURCE EXCERPT"}
                           </span>
                         </div>
                         <p>{f.value}</p>
@@ -929,21 +881,20 @@ export default function App() {
                     ))}
                   </div>
                   <details>
-                    <summary>Read the extracted document</summary>
-                    {extraction.pages.map((p, i) => (
+                    <summary>View document text</summary>
+                    {extraction.pages.map((p,i) => (
                       <pre className="source-text" key={i}>
-                        {p.page ? `Page ${p.page}\n` : ""}
+                        {p.page? `Page ${p.page}\n`:""}
                         {p.text}
                       </pre>
                     ))}
                   </details>
                 </section>
-              ) : null}
+              ):null}
               <section className="panel">
                 <div className="panel-heading">
                   <div>
-                    <p className="eyebrow">CUSTOMER RECEIPTS</p>
-                    <h2>When will you get paid?</h2>
+                    <h2>Customer payments</h2>
                   </div>
                   <button
                     className="button secondary compact"
@@ -958,15 +909,13 @@ export default function App() {
                   true,
                 )}
                 <p className="small muted">
-                  Include advances, milestones, final payments, and retention.
-                  Payments must reconcile exactly to the contract value.
+                  Payments must add up to the contract value.
                 </p>
               </section>
               <section className="panel">
                 <div className="panel-heading">
                   <div>
-                    <p className="eyebrow">COSTS & OTHER CASH EVENTS</p>
-                    <h2>What needs funding?</h2>
+                    <h2>Costs & other cash</h2>
                   </div>
                   <button
                     className="button secondary compact"
@@ -982,12 +931,12 @@ export default function App() {
                 )}
               </section>
               <section className="panel">
-                <Field label="Assumptions, resolved questions & remaining uncertainty">
+                <Field label="Notes & assumptions">
                   <textarea
                     rows={3}
                     value={deal.notes}
                     onChange={(e) => edit({ notes: e.target.value })}
-                    placeholder="Record your chosen interpretation of payment triggers, deductions, and other assumptions."
+                    placeholder="Note uncertain dates, payment conditions, or other assumptions."
                     maxLength={4000}
                   />
                 </Field>
@@ -999,14 +948,12 @@ export default function App() {
                       onChange={(e) => confirm(e.target.checked)}
                     />
                     <span>
-                      I have reviewed the source, resolved material ambiguities,
-                      and confirmed these amounts, dates, and financial
-                      assumptions.
+                      I reviewed the source and confirm the amounts, dates, and assumptions.
                     </span>
                   </label>
                   <button
                     className="button primary"
-                    disabled={!deal.confirmed || !!busy}
+                    disabled={!deal.confirmed||!!busy}
                     onClick={() => calculate()}
                   >
                     Calculate cash flow <ArrowRight size={17} />
@@ -1014,12 +961,12 @@ export default function App() {
                 </div>
               </section>
             </fieldset>
-          ) : null}
+          ):null}
 
-          {["timeline", "stress", "counteroffer", "report"].includes(view) &&
-          !analysis ? (
-            <Empty title="Your timeline starts with the inputs.">
-              Review a deal and confirm its payment schedule first.
+          {["timeline","stress","counteroffer","report"].includes(view)&&
+            !analysis? (
+            <Empty title="Add your deal first">
+              Review and confirm your inputs to see results.
               <br />
               <button
                 className="button primary"
@@ -1028,50 +975,15 @@ export default function App() {
                 Go to deal & inputs <ArrowRight size={16} />
               </button>
             </Empty>
-          ) : null}
+          ):null}
 
-          {view === "timeline" && analysis ? (
+          {view==="timeline"&&analysis? (
             <>
-              <div className="metrics">
-                <article>
-                  <span>LOWEST PROJECTED BALANCE</span>
-                  <strong
-                    className={
-                      Number(analysis.baseline.minimum_balance) <
-                      Number(deal.reserve)
-                        ? "negative"
-                        : ""
-                    }
-                  >
-                    {fmt(analysis.baseline.minimum_balance)}
-                  </strong>
-                  <small>On {analysis.baseline.minimum_date}</small>
-                </article>
-                <article>
-                  <span>FUNDING TO MEET RESERVE</span>
-                  <strong>{fmt(analysis.baseline.additional_funding)}</strong>
-                  <small>Reserve target: {fmt(deal.reserve)}</small>
-                </article>
-                <article>
-                  <span>RESERVE CONSTRAINT</span>
-                  <strong className="metric-status">
-                    {analysis.baseline.reserve_met ? (
-                      <CheckCircle2 size={23} />
-                    ) : (
-                      <AlertTriangle size={23} />
-                    )}
-                    {analysis.baseline.reserve_met
-                      ? "Satisfied"
-                      : "Not satisfied"}
-                  </strong>
-                  <small>Conditional on confirmed inputs</small>
-                </article>
-              </div>
+              {resultSummary()}
               <section className="panel">
                 <div className="panel-heading">
                   <div>
-                    <p className="eyebrow">PROJECTED CASH BALANCE</p>
-                    <h2>The timing tells the story.</h2>
+                    <h2>Cash balance</h2>
                   </div>
                   <span className="chart-legend">
                     <span />
@@ -1087,31 +999,28 @@ export default function App() {
                   />
                 </Suspense>
                 <p className="small muted">
-                  {analysis.baseline.ordering} Chart points follow event order,
-                  not evenly spaced calendar days.
+                  Same-day costs come before receipts. Points show events, not equal time intervals.
                 </p>
               </section>
               <section className="panel">
                 <div className="panel-heading">
-                  <h2>The event ledger</h2>
-                  <span className="pill soft">Exact calculation</span>
+                  <h2>Payments & costs</h2>
                 </div>
                 <details className="periods">
                   <summary>
                     Reserve breach periods ·{" "}
                     {analysis.baseline.reserve_breach_periods.length}
                   </summary>
-                  {analysis.baseline.reserve_breach_periods.map((period, i) => (
+                  {analysis.baseline.reserve_breach_periods.map((period,i) => (
                     <p className="small" key={i}>
                       {period.from_date} to{" "}
-                      {period.to_date ||
+                      {period.to_date||
                         "not recovered by the last modeled event"}{" "}
                       · maximum gap {fmt(period.maximum_gap)}
                     </p>
                   ))}
                   <p className="small muted">
-                    A same-date start and end indicates a possible intraday
-                    breach. No projection beyond the final event is implied.
+                    Same-date gaps can occur within a day. Projection ends at the last event.
                   </p>
                 </details>
                 <div
@@ -1135,21 +1044,21 @@ export default function App() {
                           <td>{row.date}</td>
                           <td>
                             {row.label}
-                            <small>{row.kind.replaceAll("_", " ")}</small>
+                            <small>{row.kind.replaceAll("_"," ")}</small>
                           </td>
                           <td
                             className={
-                              Number(row.change) < 0 ? "negative" : "positive"
+                              Number(row.change)<0? "negative":"positive"
                             }
                           >
-                            {Number(row.change) > 0 ? "+" : ""}
+                            {Number(row.change)>0? "+":""}
                             {fmt(row.change)}
                           </td>
                           <td
                             className={
-                              Number(row.balance) < Number(deal.reserve)
+                              Number(row.balance)<Number(deal.reserve)
                                 ? "negative"
-                                : ""
+                                :""
                             }
                           >
                             {fmt(row.balance)}
@@ -1175,18 +1084,18 @@ export default function App() {
                 </button>
               </div>
             </>
-          ) : null}
+          ):null}
 
-          {view === "stress" && analysis ? (
+          {view==="stress"&&analysis? (
             <>
               <div className="scenario-grid">
-                {analysis.scenarios.map((s, i) => (
+                {analysis.scenarios.map((s,i) => (
                   <article
-                    className={`scenario-card ${s.result.reserve_met ? "" : "breach"}`}
+                    className={`scenario-card ${s.result.reserve_met? "":"breach"}`}
                     key={i}
                   >
                     <div>
-                      <span className="scenario-number">0{i + 1}</span>
+                      <span className="scenario-number">0{i+1}</span>
                       <FlaskConical size={20} />
                     </div>
                     <h2>{s.name}</h2>
@@ -1197,7 +1106,7 @@ export default function App() {
                       <span>
                         {s.result.reserve_met
                           ? "Reserve maintained"
-                          : "Reserve breached"}
+                          :"Reserve breached"}
                       </span>
                       <b>
                         {fmt(s.result.additional_funding)}
@@ -1205,7 +1114,7 @@ export default function App() {
                       </b>
                     </div>
                     <details>
-                      <summary>Scenario assumptions & breaches</summary>
+                      <summary>Assumptions & gaps</summary>
                       <p className="small">
                         Final/retention delay: {s.assumptions.delay_days} days.
                         Expense increase: {s.assumptions.expense_increase_pct}%.
@@ -1216,7 +1125,7 @@ export default function App() {
                         days. Costs earlier:{" "}
                         {s.assumptions.expense_earlier_days} days.
                       </p>
-                      {s.result.breaches.map((b, j) => (
+                      {s.result.breaches.map((b,j) => (
                         <p className="small" key={j}>
                           {b.date} · {b.label}: {fmt(b.reserve_gap)} below
                           reserve.
@@ -1229,13 +1138,11 @@ export default function App() {
               <section className="panel">
                 <div className="panel-heading">
                   <div>
-                    <p className="eyebrow">YOUR WHAT-IF</p>
-                    <h2>Test a different assumption.</h2>
+                    <h2>Test a scenario</h2>
                   </div>
-                  <span className="pill soft">Scenario, not a prediction</span>
                 </div>
-                <fieldset className="page-fieldset" disabled={!!busy}>
-                  <div className="form-grid three">
+                <fieldset ref={stressInputs} className="page-fieldset" disabled={!!busy}>
+                  <div className="form-grid">
                     <Field label="Final/retention payment delay (days)">
                       <input
                         type="number"
@@ -1264,53 +1171,56 @@ export default function App() {
                         }
                       />
                     </Field>
-                    <Field label="Advance reduction (%)">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        value={custom.advance_reduction_pct}
-                        onChange={(e) =>
-                          setCustom({
-                            ...custom,
-                            advance_reduction_pct: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Milestone delay (days)">
-                      <input
-                        type="number"
-                        min="0"
-                        max="365"
-                        value={custom.milestone_delay_days}
-                        onChange={(e) =>
-                          setCustom({
-                            ...custom,
-                            milestone_delay_days: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Project expenses earlier (days)">
-                      <input
-                        type="number"
-                        min="0"
-                        max="365"
-                        value={custom.expense_earlier_days}
-                        onChange={(e) =>
-                          setCustom({
-                            ...custom,
-                            expense_earlier_days: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
                   </div>
+                  <details className="secondary-details advanced-options">
+                    <summary>More scenarios</summary>
+                    <div className="form-grid">
+                      <Field label="Advance reduction (%)">
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={custom.advance_reduction_pct}
+                          onChange={(e) =>
+                            setCustom({
+                              ...custom,
+                              advance_reduction_pct: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Milestone delay (days)">
+                        <input
+                          type="number"
+                          min="0"
+                          max="365"
+                          value={custom.milestone_delay_days}
+                          onChange={(e) =>
+                            setCustom({
+                              ...custom,
+                              milestone_delay_days: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Project expenses earlier (days)">
+                        <input
+                          type="number"
+                          min="0"
+                          max="365"
+                          value={custom.expense_earlier_days}
+                          onChange={(e) =>
+                            setCustom({
+                              ...custom,
+                              expense_earlier_days: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                    </div>
+                  </details>
                   <p className="small muted">
-                    A reduced advance is moved to the final payment. Earlier
-                    costs stop at the opening date. Other cash events stay
-                    unchanged.
+                    Reduced advances move to the final payment. Costs cannot move before your start date.
                   </p>
                   <button className="button primary" onClick={runCustom}>
                     Run custom stress test <ArrowRight size={17} />
@@ -1318,20 +1228,19 @@ export default function App() {
                 </fieldset>
               </section>
             </>
-          ) : null}
+          ):null}
 
-          {view === "counteroffer" && analysis ? (
+          {view==="counteroffer"&&analysis? (
             <>
               <div className="lab-layout">
                 <section className="panel">
                   <div className="panel-heading">
                     <div>
-                      <p className="eyebrow">SEARCH CONSTRAINTS</p>
-                      <h2>Set your boundaries.</h2>
+                      <h2>Payment options</h2>
                     </div>
                     <SlidersHorizontal size={22} />
                   </div>
-                  <fieldset className="page-fieldset" disabled={!!busy}>
+                  <fieldset ref={solverInputs} className="page-fieldset" disabled={!!busy}>
                     <div className="range-heading">
                       <label htmlFor="max-advance">Maximum advance</label>
                       <strong>{options.max_advance_pct}%</strong>
@@ -1353,55 +1262,22 @@ export default function App() {
                       <Field label="Advance received on">
                         <input
                           type="date"
+                          required
+                          min={deal.opening_date}
                           value={options.advance_date}
                           onChange={(e) =>
                             changeOptions({ advance_date: e.target.value })
                           }
                         />
                       </Field>
-                      <Field label="Search increment (%)">
-                        <select
-                          value={options.step_pct}
-                          onChange={(e) =>
-                            changeOptions({ step_pct: Number(e.target.value) })
-                          }
-                        >
-                          <option value={1}>1% · finer search</option>
-                          <option value={5}>5% · coarser search</option>
-                          <option value={10}>10% · coarser search</option>
-                        </select>
-                      </Field>
-                      <Field label="Added milestone (%)">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={options.milestone_pct}
-                          onChange={(e) =>
-                            changeOptions({
-                              milestone_pct: Number(e.target.value),
-                            })
-                          }
-                        />
-                      </Field>
-                      <Field label="Added milestone date">
-                        <input
-                          type="date"
-                          value={options.milestone_date || ""}
-                          onChange={(e) =>
-                            changeOptions({
-                              milestone_date: e.target.value || null,
-                            })
-                          }
-                        />
-                      </Field>
                       <Field label="Final payment date (optional)">
                         <input
                           type="date"
-                          value={options.final_date || ""}
+                          min={options.advance_date}
+                          value={options.final_date||""}
                           onChange={(e) =>
                             changeOptions({
-                              final_date: e.target.value || null,
+                              final_date: e.target.value||null,
                             })
                           }
                         />
@@ -1409,14 +1285,14 @@ export default function App() {
                       <Field label="Also protect against">
                         <select
                           value={
-                            options.protect_scenario ? "stress" : "baseline"
+                            options.protect_scenario? "stress":"baseline"
                           }
                           onChange={(e) =>
                             changeOptions({
                               protect_scenario:
-                                e.target.value === "stress"
+                                e.target.value==="stress"
                                   ? defaultScenarios[2]
-                                  : null,
+                                  :null,
                             })
                           }
                         >
@@ -1429,63 +1305,84 @@ export default function App() {
                         </select>
                       </Field>
                     </div>
+                    <details className="secondary-details advanced-options">
+                      <summary>More payment options</summary>
+                      <div className="form-grid">
+                        <Field label="Search increment (%)">
+                          <select
+                            value={options.step_pct}
+                            onChange={(e) =>
+                              changeOptions({ step_pct: Number(e.target.value) })
+                            }
+                          >
+                            <option value={1}>1% · finer search</option>
+                            <option value={5}>5% · coarser search</option>
+                            <option value={10}>10% · coarser search</option>
+                          </select>
+                        </Field>
+                        <Field label="Added milestone (%)">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={options.milestone_pct}
+                            onChange={(e) =>
+                              changeOptions({
+                                milestone_pct: Number(e.target.value),
+                              })
+                            }
+                          />
+                        </Field>
+                        <Field label="Added milestone date">
+                          <input
+                            type="date"
+                            required={options.milestone_pct>0}
+                            min={options.advance_date}
+                            value={options.milestone_date||""}
+                            onChange={(e) =>
+                              changeOptions({
+                                milestone_date: e.target.value||null,
+                              })
+                            }
+                          />
+                        </Field>
+                      </div>
+                    </details>
                     <button className="button primary full" onClick={findTerms}>
                       Find workable terms <ArrowUpRight size={17} />
                     </button>
+                    <details className="secondary-details">
+                      <summary>How payment options work</summary>
+                      <p className="small muted">Existing milestones and retention stay fixed. Final payments combine on your chosen date. Results apply only to your search limits and assumptions.</p>
+                    </details>
                   </fieldset>
                 </section>
-                <aside className="lab-note">
-                  <span className="eyebrow">WHAT WE OPTIMIZE</span>
-                  <h2>
-                    A smaller advance.
-                    <br />A workable balance.
-                  </h2>
-                  <p>
-                    We test advance percentages within your bounds and return
-                    the lowest ones that maintain your reserve.
-                  </p>
-                  <div>
-                    <CheckCircle2 size={18} />
-                    <p>
-                      Each result is rerun through the exact cash-flow engine
-                      before it is shown.
-                    </p>
-                  </div>
-                  <div>
-                    <ShieldCheck size={18} />
-                    <p>
-                      Existing milestones and retention stay fixed. Final
-                      payments are combined on the chosen final date.
-                    </p>
-                  </div>
-                  <p className="small">
-                    These are calculated options for discussion. A customer’s
-                    agreement and actual payment timing are not guaranteed.
-                  </p>
-                </aside>
               </div>
-              {solution ? (
+              {solution? (
                 <section className="panel">
                   <div className="panel-heading">
                     <div>
-                      <p className="eyebrow">SEARCH RESULTS</p>
                       <h2>
                         {solution.candidates.length
-                          ? "A few ways forward."
-                          : "No match within these bounds."}
+                          ? "Payment options found"
+                          :"No option within these limits."}
                       </h2>
                     </div>
                     <span className="pill soft">
                       {solution.tested} schedules tested
                     </span>
                   </div>
-                  <p>{solution.message}</p>
-                  <p className="small muted">{solution.search}</p>
+                  {!solution.candidates.length? <p>{solution.message}</p>:null}
+                  <details className="secondary-details">
+                    <summary>Search limits & assumptions</summary>
+                    <p className="small muted">{solution.search}</p>
+                    <p className="small muted">{solution.objective}</p>
+                  </details>
                   <div className="candidate-grid">
-                    {solution.candidates.map((c, i) => (
+                    {solution.candidates.map((c,i) => (
                       <article className="candidate" key={c.advance_pct}>
                         <div>
-                          <span>OPTION {String(i + 1).padStart(2, "0")}</span>
+                          <span>OPTION {String(i+1).padStart(2,"0")}</span>
                           <span className="verified">
                             <CheckCircle2 size={14} />
                             Verified
@@ -1503,14 +1400,14 @@ export default function App() {
                           <span>Minimum balance</span>
                           <b>{fmt(c.result.minimum_balance)}</b>
                         </div>
-                        {c.stress_result ? (
+                        {c.stress_result? (
                           <p className="small">
                             Stress minimum:{" "}
                             {fmt(c.stress_result.minimum_balance)}
                           </p>
-                        ) : null}
+                        ):null}
                         <details>
-                          <summary>See proposed payment schedule</summary>
+                          <summary>Payment schedule</summary>
                           {c.deal.events
                             .filter((e) => paymentKinds.includes(e.kind))
                             .map((e) => (
@@ -1522,7 +1419,6 @@ export default function App() {
                       </article>
                     ))}
                   </div>
-                  <p className="small muted">{solution.objective}</p>
                   <button
                     className="button primary"
                     onClick={() => setView("report")}
@@ -1530,24 +1426,17 @@ export default function App() {
                     Prepare decision report <ArrowRight size={17} />
                   </button>
                 </section>
-              ) : null}
+              ):null}
             </>
-          ) : null}
+          ):null}
 
-          {view === "report" && analysis ? (
+          {view==="report"&&analysis? (
             <>
               <section className="panel report-intro">
                 <div>
-                  <p className="eyebrow">
-                    EVIDENCE. ASSUMPTIONS. CALCULATIONS.
-                  </p>
-                  <h2>Keep the reasoning with the result.</h2>
+                  <h2>Your analysis</h2>
                   <p>
-                    Generate a report from your current confirmed inputs
-                    {solution
-                      ? " and a fresh verification of the counteroffer search"
-                      : ""}
-                    . The first verified option is used in the draft.
+                    {solution? "The draft uses the first calculated payment option.":"Based on your confirmed inputs."}
                   </p>
                 </div>
                 <button
@@ -1555,22 +1444,21 @@ export default function App() {
                   disabled={!!busy}
                   onClick={buildReport}
                 >
-                  {report ? "Regenerate report" : "Generate report"}
+                  {report? "Regenerate report":"Generate report"}
                   <FileText size={17} />
                 </button>
               </section>
-              {report ? (
+              {report? (
                 <>
                   <section className="panel">
                     <div className="panel-heading">
                       <div>
-                        <p className="eyebrow">NEGOTIATION DRAFT</p>
-                        <h2>Start the conversation.</h2>
+                        <h2>Negotiation draft</h2>
                       </div>
                       <button
                         className="button secondary compact"
                         onClick={() =>
-                          perform("Copying draft", async () => {
+                          perform("Copying draft",async () => {
                             await navigator.clipboard.writeText(draft);
                             setNotice("Draft copied. Review before sending.");
                           })
@@ -1590,17 +1478,17 @@ export default function App() {
                         onChange={(e) => setDraft(e.target.value)}
                       />
                     </label>
-                    <p className="small muted">{report.draft_mode}</p>
+                    <p className="small muted">Calculated template. Review before sending.</p>
                   </section>
                   <section className="panel">
                     <div className="panel-heading">
-                      <h2>Full decision record</h2>
+                      <h2>Full report</h2>
                       <button
                         className="button secondary compact"
                         onClick={() =>
                           download(
                             "TermWise-Decision-Report.md",
-                            report.markdown.replace(report.draft, () => draft),
+                            report.markdown.replace(report.draft,() => draft),
                           )
                         }
                       >
@@ -1608,33 +1496,27 @@ export default function App() {
                         Download report
                       </button>
                     </div>
-                    <pre
-                      className="report-text"
-                      tabIndex={0}
-                      role="region"
-                      aria-label="Decision report content"
-                    >
-                      {report.markdown.replace(report.draft, () => draft)}
-                    </pre>
+                    <details className="secondary-details">
+                      <summary>Preview report</summary>
+                      <pre
+                        className="report-text"
+                        tabIndex={0}
+                        role="region"
+                        aria-label="Decision report content"
+                      >
+                        {report.markdown.replace(report.draft,() => draft)}
+                      </pre>
+                    </details>
                   </section>
                 </>
-              ) : (
-                <Empty title="Ready when you are.">
-                  Your report will include the source passages, event ledger,
-                  stress scenarios, assumptions, and an editable draft.
-                </Empty>
-              )}
+              ):null}
             </>
-          ) : null}
+          ):null}
 
           <footer className="footer">
-            <span>
-              TermWise AI <span className="footer-dot">·</span> Know before you
-              agree.
-            </span>
+            <span>TermWise AI</span>
             <p>
-              Conditional decision support. No guarantee of payment. Not
-              financial, tax, or legal advice.
+              Estimates, not payment guarantees. Not financial or legal advice.
             </p>
           </footer>
         </main>

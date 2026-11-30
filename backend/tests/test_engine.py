@@ -78,7 +78,36 @@ def test_outflow_before_same_day_advance(supplier):
 def test_opening_cash_reserve_breach_cannot_be_hidden(supplier):
     raw = supplier.model_dump()
     raw.update(opening_cash="10000", reserve="20000")
-    assert not solve(Deal.model_validate(raw), options(max_advance_pct=100))["candidates"]
+    result = solve(Deal.model_validate(raw), options(max_advance_pct=100))
+    assert not result["candidates"]
+    assert "already below" in result["message"]
+    assert "before any receipts" in result["message"]
+    assert "increasing the advance limit alone cannot fix this" in result["message"]
+
+
+def test_original_brief_cash_shortage():
+    deal = Deal(
+        name="Fictional school order",
+        opening_cash="120000",
+        opening_date="2026-11-01",
+        contract_value="300000",
+        reserve="20000",
+        confirmed=True,
+        events=[
+            Event(id="fabric", label="Fabric", date="2026-11-05", amount="90000", kind="expense"),
+            Event(id="wages", label="Wages", date="2026-11-15", amount="60000", kind="expense"),
+            Event(id="print", label="Printing", date="2026-11-25", amount="30000", kind="expense"),
+            Event(
+                id="final", label="School pays", date="2026-12-15", amount="300000", kind="final"
+            ),
+        ],
+    )
+    result = analyze(deal, [Scenario(delay_days=15)])
+    assert result["baseline"]["minimum_balance"] == -60000
+    assert result["baseline"]["minimum_date"] == "2026-11-25"
+    assert result["baseline"]["additional_funding"] == 80000
+    assert result["baseline"]["closing_balance"] == 240000
+    assert solve(deal, options(max_advance_pct=100))["candidates"][0]["advance_pct"] == 27
 
 
 def test_reduced_advance_is_deferred_not_lost(supplier):

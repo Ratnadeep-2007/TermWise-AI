@@ -129,10 +129,22 @@ def generate_report(request: ReportRequest) -> dict:
                 alternatives["message"],
                 alternatives["search"],
             ]
-        draft += (
-            f"Our current assumptions indicate a reserve funding gap of {fmt(baseline['additional_funding'])}. "
-            "Could we discuss an advance or revised milestone timing? We have not yet verified an alternative schedule."
+        if baseline["reserve_met"]:
+            draft += (
+                "Under our current cost and timing assumptions, the existing schedule "
+                f"maintains our {fmt(deal.reserve)} cash reserve. "
+                "Please confirm the agreed payment dates and amounts."
+            )
+        else:
+            draft += (
+                f"Our current assumptions indicate a reserve funding gap of {fmt(baseline['additional_funding'])}. "
+                "Could we discuss an advance or revised milestone timing? We have not yet verified an alternative schedule."
+            )
+    if request.options and request.options.protect_scenario:
+        protection = ", ".join(
+            f"{key}={value}" for key, value in request.options.protect_scenario.model_dump().items()
         )
+        lines += ["", f"Additional protection assumptions: {protection}."]
     lines += [
         "",
         "## Assumptions and limitations",

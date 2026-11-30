@@ -19,7 +19,7 @@ Implements `prd.md > The Core Journey`. React sends documents or pasted text to 
 - pytest and Playwright: deterministic tests, API tests, desktop/mobile browser workflows. https://docs.pytest.org/ and https://playwright.dev/
 
 ## Where It Runs and How Someone Tries It
-Python 3.12+ and Node 22.12+ (Node 24 tested). From repository root:
+Python 3.11+ and Node 22.12+ (Node 24 tested). From repository root:
 
 ```bash
 python -m venv .venv
@@ -76,7 +76,7 @@ Optional AI: `TERMWISE_AI_URL` is the full operator-configured OpenAI-compatible
 - Missing/contradictory trigger: warnings, blank unresolvable dates, user confirmation, backend date validation.
 - Model failure: limited local extraction with a visible fallback warning.
 - Invalid cash schedule: 422 with field errors; no calculation result.
-- No solver match: bounded-search explanation, no fabricated candidate.
+- No solver match: bounded-search explanation, explicit opening-reserve diagnosis when applicable, no fabricated candidate.
 
 ## What Was Simplified and Why
 One deal and currency, request memory, a bounded percentage search, a single added milestone slot, no agent framework, and a template-based negotiation draft keep exactness and traceability inspectable. OCR and learned payment probabilities are not implemented. LLM interpretation remains a proposed extraction, never a verified financial fact.

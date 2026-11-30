@@ -12,12 +12,12 @@ Financial calculations use one engine. Solver outputs are not free-form LLM reco
 
 ## Validation and repairs
 
-See `evaluation/results.md` for actual commands, outcomes, initial failures, and fixes. The final observed local suite is 56 backend tests and 4 browser tests. The latter includes axe-core checks in both profiles. A fresh virtual environment install also passed the backend suite. Original distributed dependency notices and an installed runtime inventory are included under `licenses/`.
+See `evaluation/results.md` for actual commands, outcomes, initial failures, and fixes. The final observed local suite is 64 backend tests and 10 browser tests. The latter includes axe-core checks in both profiles. A fresh virtual environment install also passed the backend suite. Original distributed dependency notices and an installed runtime inventory are included under `licenses/`.
 
 ## Current limitations and next useful work
 
 1. Configure a live compatible AI endpoint/model/key server-side and evaluate semantic extraction on representative, consented contract excerpts. Do not call mocked provider tests a live integration.
-2. Have the user review the draft scope/PRD/spec and try the core journey. Their explicit autonomous-build request was followed; required human activities were not fabricated or marked complete.
+2. The user tried the core journey and reported input-validation confusion. That feedback has been addressed; final review of the draft scope/PRD/spec remains open. Their explicit autonomous-build request was followed; required human activities were not fabricated or marked complete.
 3. Complete a real Learn Skill Pack hands-on review and learning wrap-up with the user, using the reference app map if useful.
 4. Record and publish the user's own under-three-minute demo, then complete their own submission copy and survey. No Devpost submission or public messaging has been sent.
 5. If hosting is wanted, test the provided container on the chosen platform, configure secrets and access controls, and verify the deployed URL. No hosted deployment has been made.

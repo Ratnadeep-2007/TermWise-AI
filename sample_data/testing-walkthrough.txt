@@ -1,0 +1,7 @@
+Contract value: INR 200000
+Opening cash: INR 80000 on 2026-11-01
+Minimum reserve: INR 20000
+Final: INR 200000 on 2027-01-15
+Expense: Materials purchase INR 70000 on 2026-11-05
+Expense: Production and delivery INR 50000 on 2026-11-20
+Other outflow: Operating commitment INR 50000 on 2027-01-20

@@ -1,25 +1,25 @@
 export interface Source {
   document: string;
-  page: number | null;
+  page: number|null;
   quote: string;
-  status: "extracted_unconfirmed" | "user_confirmed" | "user_corrected";
+  status: "extracted_unconfirmed"|"user_confirmed"|"user_corrected";
 }
-export type Kind =
-  | "advance"
-  | "milestone"
-  | "final"
-  | "retention"
-  | "expense"
-  | "other_inflow"
-  | "other_outflow";
+export type Kind=
+  |"advance"
+  |"milestone"
+  |"final"
+  |"retention"
+  |"expense"
+  |"other_inflow"
+  |"other_outflow";
 export interface CashEvent {
   id: string;
   label: string;
   date: string;
   amount: string;
   kind: Kind;
-  currency?: string | null;
-  source?: Source | null;
+  currency?: string|null;
+  source?: Source|null;
 }
 export interface Deal {
   name: string;
@@ -66,12 +66,12 @@ export interface Simulation {
   ordering: string;
   reserve_breach_periods: {
     from_date: string;
-    to_date: string | null;
+    to_date: string|null;
     maximum_gap: string;
   }[];
   cash_shortfall_periods: {
     from_date: string;
-    to_date: string | null;
+    to_date: string|null;
     maximum_gap: string;
   }[];
 }
@@ -89,16 +89,16 @@ export interface Options {
   step_pct: number;
   advance_date: string;
   milestone_pct: number;
-  milestone_date: string | null;
-  final_date: string | null;
-  protect_scenario: Scenario | null;
+  milestone_date: string|null;
+  final_date: string|null;
+  protect_scenario: Scenario|null;
 }
 export interface Candidate {
   advance_pct: number;
   advance_amount: string;
   deal: Deal;
   result: Simulation;
-  stress_result: Simulation | null;
+  stress_result: Simulation|null;
 }
 export interface Solution {
   candidates: Candidate[];
@@ -113,22 +113,37 @@ export interface Report {
   draft: string;
   draft_mode: string;
   analysis: Analysis;
-  alternatives: Solution | null;
+  alternatives: Solution|null;
 }
 export interface Extraction {
   mode: string;
-  fields: { name: string; value: string; source: Source }[];
+  fields: { name: string; value: string; source: Source; }[];
   payments: CashEvent[];
   costs: CashEvent[];
-  contract_value: string | null;
-  opening_cash: string | null;
-  reserve: string | null;
-  opening_date: string | null;
-  currency: string | null;
+  contract_value: string|null;
+  opening_cash: string|null;
+  reserve: string|null;
+  opening_date: string|null;
+  currency: string|null;
   warnings: string[];
   notice: string;
   document_name: string;
-  pages: { page: number | null; text: string }[];
+  pages: { page: number|null; text: string; }[];
+}
+
+function inputIssue(field: string,message: string) {
+  const labels: Record<string,string>={
+    deal: "Deal",reserve: "Minimum cash reserve",opening_cash: "Opening cash",
+    opening_date: "Opening cash date",contract_value: "Contract value",
+    events: "Cash events",amount: "Amount",date: "Date",confirmed: "Confirmation",
+    options: "Payment options",scenarios: "Stress scenarios",
+  };
+  const path=field.split(".");
+  const key=path[path.length-1];
+  const eventIndex=path.indexOf("events")+1;
+  const prefix=eventIndex>0&&/^\d+$/.test(path[eventIndex]||"")
+    ? `Cash event ${Number(path[eventIndex])+1} — `:"";
+  return `${prefix}${labels[key]||key.replaceAll("_"," ")}: ${message.replace(/^Value error, /,"")}`;
 }
 
 export async function api<T>(
@@ -136,46 +151,46 @@ export async function api<T>(
   body?: unknown,
   upload?: FormData,
 ): Promise<T> {
-  const response = await fetch(
+  const response=await fetch(
     `/api${url}`,
     upload
-      ? { method: "POST", body: upload }
-      : body
+      ? { method: "POST",body: upload }
+      :body
         ? {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }
-        : undefined,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+        :undefined,
   );
-  const data = await response.json();
-  if (!response.ok)
+  const data=await response.json();
+  if(!response.ok)
     throw new Error(
-      data.issues
+      data.issues?.length
         ? data.issues
-            .map(
-              (e: { field: string; message: string }) =>
-                `${e.field}: ${e.message}`,
-            )
-            .join("\n")
-        : data.detail || "The request could not be completed.",
+          .map(
+            (e: { field: string; message: string; }) =>
+              inputIssue(e.field,e.message),
+          )
+          .join("\n")
+        :data.detail||"The request could not be completed.",
     );
   return data;
 }
-export function money(value: string | number, currency = "INR") {
-  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-GB", {
+export function money(value: string|number,currency="INR") {
+  return new Intl.NumberFormat(currency==="INR"? "en-IN":"en-GB",{
     style: "currency",
     currency,
     maximumFractionDigits: 2,
   }).format(Number(value));
 }
-export const paymentKinds: Kind[] = [
+export const paymentKinds: Kind[]=[
   "advance",
   "milestone",
   "final",
   "retention",
 ];
-export const emptyScenario: Scenario = {
+export const emptyScenario: Scenario={
   name: "Custom scenario",
   delay_days: 0,
   expense_increase_pct: 0,
@@ -183,8 +198,8 @@ export const emptyScenario: Scenario = {
   milestone_delay_days: 0,
   expense_earlier_days: 0,
 };
-export const defaultScenarios: Scenario[] = [
-  { ...emptyScenario, name: "15-day payment delay", delay_days: 15 },
+export const defaultScenarios: Scenario[]=[
+  { ...emptyScenario,name: "15-day payment delay",delay_days: 15 },
   {
     ...emptyScenario,
     name: "20% higher project costs",
